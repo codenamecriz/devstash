@@ -29,3 +29,23 @@ export const ITEM_TYPE_TEXT_COLORS: Record<string, string> = {
   images: "text-image",
   links: "text-link",
 };
+
+export const ITEM_TYPE_BORDER_COLORS: Record<string, string> = {
+  snippets: "border-l-snippet",
+  prompts: "border-l-prompt",
+  commands: "border-l-command",
+  notes: "border-l-note",
+  files: "border-l-file",
+  images: "border-l-image",
+  links: "border-l-link",
+};
+
+export const ITEM_TYPE_BG_COLORS: Record<string, string> = {
+  snippets: "bg-snippet/10",
+  prompts: "bg-prompt/10",
+  commands: "bg-command/10",
+  notes: "bg-note/10",
+  files: "bg-file/10",
+  images: "bg-image/10",
+  links: "bg-link/10",
+};
