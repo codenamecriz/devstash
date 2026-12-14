@@ -4,11 +4,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
 
-export function TopBar() {
+interface TopBarProps {
+  onToggleSidebar: () => void;
+}
+
+export function TopBar({ onToggleSidebar }: TopBarProps) {
   return (
     <header className="flex h-13 shrink-0 items-center border-b">
       <div className="flex h-full w-14 shrink-0 items-center justify-center border-r">
-        <Button variant="ghost" size="icon" aria-label="Toggle sidebar">
+        <Button variant="ghost" size="icon" aria-label="Toggle sidebar" onClick={onToggleSidebar}>
           <PanelLeft />
         </Button>
       </div>
