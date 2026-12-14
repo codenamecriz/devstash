@@ -1,320 +1,370 @@
-# DevStash — Project Overview
+# DevStash - Project Overview
 
-> One fast, searchable, AI-enhanced hub for all of a developer's knowledge and resources.
-
----
-
-## 1. Problem
-
-Developers keep their essentials scattered:
-
-| What | Where it usually lives |
-| --- | --- |
-| Code snippets | VS Code, Notion |
-| AI prompts | Old chat threads |
-| Context files | Buried in projects |
-| Useful links | Browser bookmarks |
-| Docs | Random folders |
-| Commands | `.txt` files, bash history |
-| Project templates | GitHub Gists |
-
-The result is context switching, lost knowledge, and inconsistent workflows. DevStash puts all of it in one place.
-
-## 2. Target Users
-
-| Persona | Primary need |
-| --- | --- |
-| **Everyday Developer** | Quickly grab snippets, prompts, commands, links |
-| **AI-first Developer** | Save prompts, contexts, workflows, system messages |
-| **Content Creator / Educator** | Store code blocks, explanations, course notes |
-| **Full-stack Builder** | Collect patterns, boilerplates, API examples |
+> A unified hub for developer knowledge & resources
 
 ---
 
-## 3. Core Concepts
+## 📋 Table of Contents
 
-```mermaid
-flowchart LR
-    U[User] --> I[Items]
-    U --> C[Collections]
-    I -- "has one" --> T[Item Type]
-    I -- "many-to-many" --> C
-    I -- "many-to-many" --> G[Tags]
-```
-
-- **Item**: a single saved resource (snippet, prompt, link, file…).
-- **Item type**: what kind of item it is. Determines icon, color, and content kind.
-- **Collection**: a user-defined group of items of any type. An item can live in many collections (e.g. a React snippet in both *React Patterns* and *Interview Prep*).
-- **Tag**: a free-form label on an item, used for search and filtering.
-
-### 3.1 System Item Types
-
-System types are seeded, shared by all users, and cannot be edited or deleted. Users can create custom types later (Pro).
-
-| Type | Content kind | Color | Icon ([Lucide](https://lucide.dev/icons)) | Plan |
-| --- | --- | --- | --- | --- |
-| Snippet | text | `#3b82f6` blue | [`Code`](https://lucide.dev/icons/code) | Free |
-| Prompt | text | `#8b5cf6` purple | [`Sparkles`](https://lucide.dev/icons/sparkles) | Free |
-| Command | text | `#f97316` orange | [`Terminal`](https://lucide.dev/icons/terminal) | Free |
-| Note | text | `#fde047` yellow | [`StickyNote`](https://lucide.dev/icons/sticky-note) | Free |
-| Link | url | `#10b981` emerald | [`Link`](https://lucide.dev/icons/link) | Free |
-| File | file | `#6b7280` gray | [`File`](https://lucide.dev/icons/file) | Pro |
-| Image | file | `#ec4899` pink | [`Image`](https://lucide.dev/icons/image) | Pro |
-
-Item list URLs use the plural type slug, e.g. `/items/snippets`, `/items/prompts`.
+- [Problem Statement](#-problem-statement)
+- [Target Users](#-target-users)
+- [Features](#-features)
+- [Data Architecture](#-data-architecture)
+- [Tech Stack](#-tech-stack)
+- [Monetization](#-monetization)
+- [UI/UX Guidelines](#-uiux-guidelines)
 
 ---
 
-## 4. Features
+## 🎯 Problem Statement
 
-### A. Items
-- Create, view, and edit items in a quick-access **drawer** (no full page navigation).
-- Markdown editor for text types, with syntax highlighting for code.
-- File upload for `file` / `image` types (Cloudflare R2).
-- Import code from a local file.
-- Favorite and pin items (pinned items sort to the top).
-- "Recently used" list.
+Developers keep their essentials scattered across multiple tools and locations:
+
+| Resource      | Common Location          |
+| ------------- | ------------------------ |
+| Code snippets | VS Code, Notion, Gists   |
+| AI prompts    | Chat histories           |
+| Context files | Buried in projects       |
+| Useful links  | Browser bookmarks        |
+| Documentation | Random folders           |
+| Commands      | .txt files, bash history |
+| Templates     | GitHub Gists             |
+
+**The Result:** Context switching, lost knowledge, and inconsistent workflows.
+
+**The Solution:** DevStash provides ONE fast, searchable, AI-enhanced hub for all developer knowledge & resources.
+
+---
+
+## 👥 Target Users
+
+| User Type                      | Primary Needs                                      |
+| ------------------------------ | -------------------------------------------------- |
+| **Everyday Developer**         | Fast access to snippets, prompts, commands, links  |
+| **AI-First Developer**         | Save prompts, contexts, workflows, system messages |
+| **Content Creator / Educator** | Store code blocks, explanations, course notes      |
+| **Full-Stack Builder**         | Collect patterns, boilerplates, API examples       |
+
+---
+
+## ✨ Features
+
+### A. Items & Item Types
+
+Items are the core unit of DevStash. Each item has a type that determines its behavior and appearance.
+
+#### System Types (Immutable)
+
+| Type       | Icon         | Color               | Content Type | Route             |
+| ---------- | ------------ | ------------------- | ------------ | ----------------- |
+| 🔷 Snippet | `Code`       | `#3b82f6` (blue)    | Text         | `/items/snippets` |
+| 🟣 Prompt  | `Sparkles`   | `#8b5cf6` (purple)  | Text         | `/items/prompts`  |
+| 🟠 Command | `Terminal`   | `#f97316` (orange)  | Text         | `/items/commands` |
+| 🟡 Note    | `StickyNote` | `#fde047` (yellow)  | Text         | `/items/notes`    |
+| ⚫ File    | `File`       | `#6b7280` (gray)    | File         | `/items/files`    |
+| 🩷 Image   | `Image`      | `#ec4899` (pink)    | File         | `/items/images`   |
+| 🟢 Link    | `Link`       | `#10b981` (emerald) | URL          | `/items/links`    |
+
+> **Note:** File and Image types are Pro-only features.
 
 ### B. Collections
-- Create collections holding items of any type.
-- Add or remove an item to/from multiple collections.
-- See which collections an item belongs to.
-- Favorite collections.
+
+Users can organize items into collections. Items support many-to-many relationships with collections.
+
+**Examples:**
+
+- React Patterns (snippets, notes)
+- Context Files (files)
+- Python Snippets (snippets)
+- Interview Prep (mixed types)
 
 ### C. Search
-Search across **titles, content, tags, and types**.
+
+Powerful search across:
+
+- Content
+- Tags
+- Titles
+- Types
 
 ### D. Authentication
-- Email + password
-- GitHub OAuth
 
-### E. Other
-- Export data (JSON / ZIP) (Pro)
-- Dark mode by default, light mode optional
+- Email/password authentication
+- GitHub OAuth sign-in
+- Powered by NextAuth v5
 
-### F. AI Features (Pro)
-| Feature | Description |
-| --- | --- |
-| Auto-tag suggestions | Suggest tags from item content |
-| Summaries | Short summary of long notes/files |
-| Explain This Code | Plain-language explanation of a snippet |
-| Prompt optimizer | Rewrite a prompt to be clearer and more effective |
+### E. Core Features
 
----
+- ⭐ Collection and item favorites
+- 📌 Pin items to top
+- 🕐 Recently used items
+- 📥 Import code from file
+- ✍️ Markdown editor for text types
+- 📤 File upload for file types
+- 💾 Export data (JSON/ZIP)
+- 🌙 Dark mode (default)
+- 🏷️ Multi-collection item assignment
+- 👁️ View item's collection memberships
 
-## 5. Tech Stack
+### F. AI Features (Pro Only)
 
-| Layer | Choice | Docs |
-| --- | --- | --- |
-| Framework | Next.js 16 (App Router) + React 19 | [nextjs.org/docs](https://nextjs.org/docs) — also bundled in `node_modules/next/dist/docs/` |
-| Language | TypeScript | [typescriptlang.org](https://www.typescriptlang.org/docs/) |
-| Database | Neon (serverless PostgreSQL) | [neon.com/docs](https://neon.com/docs) |
-| ORM | Prisma 7 | [prisma.io/docs](https://www.prisma.io/docs) |
-| Auth | Auth.js / NextAuth v5 + Prisma adapter | [authjs.dev](https://authjs.dev) |
-| File storage | Cloudflare R2 (S3-compatible API) | [developers.cloudflare.com/r2](https://developers.cloudflare.com/r2/) |
-| Caching | Redis (optional, later) | — |
-| AI | OpenAI `gpt-5-nano` | [platform.openai.com/docs](https://platform.openai.com/docs) |
-| Styling | Tailwind CSS v4 + shadcn/ui | [tailwindcss.com](https://tailwindcss.com/docs) · [ui.shadcn.com](https://ui.shadcn.com) |
-| Icons | Lucide (ships with shadcn/ui) | [lucide.dev](https://lucide.dev) |
-| Payments | Stripe (subscriptions) | [docs.stripe.com](https://docs.stripe.com/billing/subscriptions/overview) |
-
-**Architecture:** one repo, one Next.js app. Pages are server-rendered, with client components where interactivity is needed. Backend work (saving items, file uploads, AI calls, Stripe webhooks) goes through Route Handlers / Server Actions.
-
-```mermaid
-flowchart LR
-    B[Browser] --> N[Next.js app<br/>SSR pages + API routes]
-    N --> P[(Neon Postgres<br/>via Prisma)]
-    N --> R2[(Cloudflare R2<br/>files & images)]
-    N --> AI[OpenAI API]
-    N --> S[Stripe]
-    S -- webhooks --> N
-    N -. optional .-> RD[(Redis cache)]
-```
-
-> ⚠️ **Database rule:** never use `prisma db push` or change the database structure by hand. Every schema change is a migration created with `prisma migrate dev`, committed, and applied to production with `prisma migrate deploy`.
+- 🤖 AI auto-tag suggestions
+- 📝 AI summaries
+- 💡 AI "Explain This Code"
+- ⚡ Prompt optimizer
 
 ---
 
-## 6. Data Model
+## 🗄️ Data Architecture
 
-### 6.1 Entity Relationships
+### Entity Relationship Diagram
 
 ```mermaid
 erDiagram
-    User ||--o{ Item : owns
-    User ||--o{ Collection : owns
-    User ||--o{ ItemType : "owns (custom only)"
-    User ||--o{ Tag : owns
-    User ||--o{ Account : "OAuth accounts"
-    User ||--o{ Session : sessions
-    ItemType ||--o{ Item : categorizes
-    ItemType ||--o{ Collection : "default type"
-    Item ||--o{ ItemCollection : ""
-    Collection ||--o{ ItemCollection : ""
-    Item }o--o{ Tag : tagged
+    USER ||--o{ ITEM : creates
+    USER ||--o{ COLLECTION : creates
+    USER ||--o{ ITEMTYPE : creates
+    ITEM ||--o{ ITEMCOLLECTION : belongs_to
+    COLLECTION ||--o{ ITEMCOLLECTION : contains
+    ITEM }o--|| ITEMTYPE : has_type
+    ITEM }o--o{ TAG : tagged_with
+    COLLECTION }o--o| ITEMTYPE : has_default_type
+
+    USER {
+        string id PK
+        string email
+        string name
+        boolean isPro
+        string stripeCustomerId
+        string stripeSubscriptionId
+        datetime createdAt
+        datetime updatedAt
+    }
+
+    ITEM {
+        string id PK
+        string title
+        enum contentType
+        text content
+        string fileUrl
+        string fileName
+        int fileSize
+        string url
+        string description
+        boolean isFavorite
+        boolean isPinned
+        string language
+        datetime createdAt
+        datetime updatedAt
+        string userId FK
+        string itemTypeId FK
+    }
+
+    ITEMTYPE {
+        string id PK
+        string name
+        string icon
+        string color
+        boolean isSystem
+        string userId FK
+    }
+
+    COLLECTION {
+        string id PK
+        string name
+        string description
+        boolean isFavorite
+        string defaultTypeId FK
+        datetime createdAt
+        datetime updatedAt
+        string userId FK
+    }
+
+    ITEMCOLLECTION {
+        string itemId FK
+        string collectionId FK
+        datetime addedAt
+    }
+
+    TAG {
+        string id PK
+        string name
+    }
 ```
 
-### 6.2 Prisma Schema (draft)
-
-This is a starting point, not final. Check it against the current Prisma 7 and Auth.js docs before the first migration (see the notes after the schema).
+### Prisma Schema
 
 ```prisma
 // prisma/schema.prisma
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
-  // Prisma 7: the connection URL is set in prisma.config.ts, not here
+  url      = env("DATABASE_URL")
 }
 
-// ─── Auth (Auth.js / NextAuth v5) ────────────────────────────────
-
+// ============================================
+// USER
+// ============================================
 model User {
-  id                   String    @id @default(cuid())
-  name                 String?
-  email                String    @unique
+  id                   String       @id @default(cuid())
+  email                String       @unique
   emailVerified        DateTime?
+  name                 String?
   image                String?
-  passwordHash         String?   // null for OAuth-only users
+  password             String?
+  isPro                Boolean      @default(false)
+  stripeCustomerId     String?      @unique
+  stripeSubscriptionId String?      @unique
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
 
-  // Billing
-  isPro                Boolean   @default(false)
-  stripeCustomerId     String?   @unique
-  stripeSubscriptionId String?   @unique
-
+  // Relations
+  items       Item[]
+  collections Collection[]
+  itemTypes   ItemType[]
   accounts    Account[]
   sessions    Session[]
-  items       Item[]
-  itemTypes   ItemType[]
-  collections Collection[]
-  tags        Tag[]
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  @@map("users")
 }
 
+// ============================================
+// NEXTAUTH MODELS
+// ============================================
 model Account {
+  id                String  @id @default(cuid())
   userId            String
   type              String
   provider          String
   providerAccountId String
-  refresh_token     String?
-  access_token      String?
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
   expires_at        Int?
   token_type        String?
   scope             String?
-  id_token          String?
+  id_token          String? @db.Text
   session_state     String?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@id([provider, providerAccountId])
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
 }
 
 model Session {
+  id           String   @id @default(cuid())
   sessionToken String   @unique
   userId       String
   expires      DateTime
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
 }
 
 model VerificationToken {
   identifier String
-  token      String
+  token      String   @unique
   expires    DateTime
 
-  @@id([identifier, token])
+  @@unique([identifier, token])
+  @@map("verification_tokens")
 }
 
-// ─── Domain ──────────────────────────────────────────────────────
-
+// ============================================
+// ITEM
+// ============================================
 enum ContentType {
-  TEXT // snippet, prompt, command, note
-  URL  // link
-  FILE // file, image
-}
-
-model ItemType {
-  id          String      @id @default(cuid())
-  name        String      // "snippet", "prompt", …
-  slug        String      // "snippets" → /items/snippets
-  icon        String      // Lucide icon name, e.g. "Code"
-  color       String      // hex, e.g. "#3b82f6"
-  contentType ContentType
-  isSystem    Boolean     @default(false)
-  isPro       Boolean     @default(false)
-
-  userId String? // null for system types
-  user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  items              Item[]
-  defaultCollections Collection[]
-
-  @@unique([userId, slug])
+  TEXT
+  FILE
+  URL
 }
 
 model Item {
   id          String      @id @default(cuid())
   title       String
-  description String?
   contentType ContentType
+  content     String?     @db.Text // For TEXT types
+  fileUrl     String?     // R2 URL for FILE types
+  fileName    String?     // Original filename
+  fileSize    Int?        // Size in bytes
+  url         String?     // For URL/link types
+  description String?     @db.Text
+  isFavorite  Boolean     @default(false)
+  isPinned    Boolean     @default(false)
+  language    String?     // Programming language for syntax highlighting
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
 
-  content  String? // TEXT: markdown / code
-  url      String? // URL: link target
-  fileUrl  String? // FILE: R2 object URL/key
-  fileName String? // FILE: original filename
-  fileSize Int?    // FILE: bytes
-  language String? // optional, for syntax highlighting
-
-  isFavorite Boolean   @default(false)
-  isPinned   Boolean   @default(false)
-  lastUsedAt DateTime? // for "Recently used"
-
+  // Relations
   userId     String
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   itemTypeId String
   itemType   ItemType @relation(fields: [itemTypeId], references: [id])
+  tags       Tag[]    @relation("ItemTags")
 
+  // Many-to-many with collections
   collections ItemCollection[]
-  tags        Tag[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([userId, itemTypeId])
-  @@index([userId, isPinned])
-  @@index([userId, lastUsedAt])
-}
-
-model Collection {
-  id          String  @id @default(cuid())
-  name        String
-  description String?
-  isFavorite  Boolean @default(false)
-
-  userId        String
-  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  defaultTypeId String?   // type used for styling a collection with no items
-  defaultType   ItemType? @relation(fields: [defaultTypeId], references: [id])
-
-  items ItemCollection[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
 
   @@index([userId])
+  @@index([itemTypeId])
+  @@index([createdAt])
+  @@map("items")
 }
 
+// ============================================
+// ITEM TYPE
+// ============================================
+model ItemType {
+  id       String  @id @default(cuid())
+  name     String
+  icon     String
+  color    String
+  isSystem Boolean @default(false)
+
+  // Relations
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items  Item[]
+
+  // Collections that use this as default type
+  defaultForCollections Collection[]
+
+  @@unique([name, userId])
+  @@map("item_types")
+}
+
+// ============================================
+// COLLECTION
+// ============================================
+model Collection {
+  id          String   @id @default(cuid())
+  name        String
+  description String?  @db.Text
+  isFavorite  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  defaultTypeId String?
+  defaultType   ItemType? @relation(fields: [defaultTypeId], references: [id])
+
+  // Many-to-many with items
+  items ItemCollection[]
+
+  @@index([userId])
+  @@map("collections")
+}
+
+// ============================================
+// ITEM-COLLECTION JOIN TABLE
+// ============================================
 model ItemCollection {
   itemId       String
   collectionId String
@@ -324,134 +374,386 @@ model ItemCollection {
   collection Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
 
   @@id([itemId, collectionId])
-  @@index([collectionId])
+  @@map("item_collections")
 }
 
+// ============================================
+// TAG
+// ============================================
 model Tag {
-  id     String @id @default(cuid())
-  name   String
-  userId String
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  items  Item[] // implicit many-to-many
+  id    String @id @default(cuid())
+  name  String @unique
+  items Item[] @relation("ItemTags")
 
-  @@unique([userId, name])
+  @@map("tags")
 }
 ```
 
-### 6.3 Notes on the Schema
+### Seed Data for System Types
 
-How this draft differs from the original notes:
+```typescript
+// prisma/seed.ts
 
-- **`contentType` has three values (`TEXT | URL | FILE`).** The original notes listed only `text | file`, but links are their own kind of content with a `url` field.
-- **Tags belong to a user.** The original `Tag` had only `id` and `name`, which would make every tag global and visible to everyone. Tags are now unique per user.
-- **`lastUsedAt` on Item** supports the "Recently used" feature.
-- **`slug`, `contentType`, `isPro` on ItemType** drive the `/items/[slug]` routes, the editor that gets shown, and gating for file/image types.
-- **`passwordHash` on User** is needed for email/password sign-in. With the Credentials provider, Auth.js requires **JWT sessions**, so the `Session` table may go unused. Decide this before the first migration.
-- **Collection color is computed, not stored.** A card's background color comes from the most common item type in the collection, falling back to `defaultType` when the collection is empty.
+import { PrismaClient } from '@prisma/client';
 
-### 6.4 Prisma 7 Setup
+const prisma = new PrismaClient();
 
-Check each of these against the current Prisma 7 docs:
+const systemItemTypes = [
+  { name: 'snippet', icon: 'Code', color: '#3b82f6', isSystem: true },
+  { name: 'prompt', icon: 'Sparkles', color: '#8b5cf6', isSystem: true },
+  { name: 'command', icon: 'Terminal', color: '#f97316', isSystem: true },
+  { name: 'note', icon: 'StickyNote', color: '#fde047', isSystem: true },
+  { name: 'file', icon: 'File', color: '#6b7280', isSystem: true },
+  { name: 'image', icon: 'Image', color: '#ec4899', isSystem: true },
+  { name: 'link', icon: 'Link', color: '#10b981', isSystem: true },
+];
 
-- The generator is `prisma-client` (not `prisma-client-js`), with an explicit `output` path.
-- The connection URL lives in `prisma.config.ts`.
-- The client needs a driver adapter. For Neon that is `@prisma/adapter-neon` (or `@prisma/adapter-pg`).
-- System item types are seeded through a seed script (`prisma db seed`), not by hand.
+async function main() {
+  console.log('Seeding system item types...');
 
----
+  for (const type of systemItemTypes) {
+    await prisma.itemType.upsert({
+      where: { name_userId: { name: type.name, userId: null } },
+      update: {},
+      create: type,
+    });
+  }
 
-## 7. Routes (proposed)
+  console.log('Seeding complete!');
+}
 
-| Route | Purpose |
-| --- | --- |
-| `/` | Dashboard: collection grid + recent/pinned items |
-| `/items/[type]` | All items of one type, e.g. `/items/snippets` |
-| `/collections` | All collections |
-| `/collections/[id]` | Items in one collection |
-| `/search?q=` | Search results |
-| `/settings` | Account, billing, export |
-| `/sign-in`, `/sign-up` | Auth |
-| `/api/auth/[...nextauth]` | Auth.js handlers |
-| `/api/upload` | R2 upload (signed URL) |
-| `/api/ai/*` | AI features (Pro) |
-| `/api/webhooks/stripe` | Stripe subscription events |
-
-Items open in a drawer on top of whatever list is showing, not as a separate page.
-
----
-
-## 8. Monetization
-
-Freemium, two tiers.
-
-| | **Free** | **Pro** — $8/mo or $72/yr |
-| --- | --- | --- |
-| Items | 50 total | Unlimited |
-| Collections | 3 | Unlimited |
-| System types | All except File & Image | All |
-| File & image uploads | ❌ | ✅ |
-| Custom types | ❌ | ✅ (later) |
-| Search | Basic | Full |
-| AI features | ❌ | ✅ auto-tag, summaries, explain code, prompt optimizer |
-| Export (JSON/ZIP) | ❌ | ✅ |
-| Support | Standard | Priority |
-
-> 🚧 **During development:** build the Pro plumbing (`isPro`, Stripe IDs, gating helpers), but let **all users access every feature**. Keep plan checks in one helper (e.g. `canUse(user, feature)`) so enforcement can be switched on later with a single change.
-
----
-
-## 9. UI / UX
-
-### General
-- Modern, minimal, developer-focused. References: [Notion](https://notion.so), [Linear](https://linear.app), [Raycast](https://raycast.com).
-- **Dark mode by default**, light mode optional.
-- Clean typography, generous whitespace, subtle borders and shadows.
-- Syntax highlighting for code blocks.
-
-### Layout
-
-```
-┌────────────────┬─────────────────────────────────────────┐
-│  Sidebar       │  Main                                   │
-│                │                                         │
-│  ▸ Snippets    │  ┌──────────┐ ┌──────────┐ ┌──────────┐ │
-│  ▸ Prompts     │  │Collection│ │Collection│ │Collection│ │
-│  ▸ Commands    │  │ (bg =    │ │          │ │          │ │
-│  ▸ Notes       │  │ top type)│ │          │ │          │ │
-│  ▸ Links       │  └──────────┘ └──────────┘ └──────────┘ │
-│  ▸ Files       │                                         │
-│  ▸ Images      │  ┌─────┐ ┌─────┐ ┌─────┐ ┌─────┐        │
-│                │  │item │ │item │ │item │ │item │        │
-│  Collections   │  │(bdr=│ │     │ │     │ │     │        │
-│  ▸ React …     │  │type)│ │     │ │     │ │     │        │
-│  ▸ Python …    │  └─────┘ └─────┘ └─────┘ └─────┘        │
-└────────────────┴─────────────────────────────────────────┘
-                              Item click → slide-over drawer ▸
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
 ```
 
-- **Sidebar** (collapsible): item types linking to `/items/[type]`, then the most recent collections.
-- **Main**: a grid of collection cards. Each card's **background** color comes from the type it holds most of. Items are listed below as cards with a **border** in their type's color.
-- **Item drawer**: opens individual items quickly for viewing and editing.
+---
 
-### Responsive
-- Desktop-first, but usable on mobile.
-- The sidebar becomes a drawer on mobile.
+## 🛠️ Tech Stack
+
+### Architecture Diagram
+
+```mermaid
+flowchart TB
+    subgraph Client["Client Layer"]
+        Browser["Browser"]
+        Mobile["Mobile Browser"]
+    end
+
+    subgraph NextJS["Next.js 16 Application"]
+        Pages["SSR Pages"]
+        Components["React 19 Components"]
+        API["API Routes"]
+    end
+
+    subgraph Services["External Services"]
+        Auth["NextAuth v5"]
+        AI["OpenAI gpt-5-nano"]
+        Storage["Cloudflare R2"]
+        Payments["Stripe"]
+    end
+
+    subgraph Database["Database Layer"]
+        Neon["Neon PostgreSQL"]
+        Prisma["Prisma 7 ORM"]
+    end
+
+    Browser --> NextJS
+    Mobile --> NextJS
+    Pages --> Components
+    Components --> API
+    API --> Auth
+    API --> AI
+    API --> Storage
+    API --> Payments
+    API --> Prisma
+    Prisma --> Neon
+```
+
+### Technology Choices
+
+| Category           | Technology                  | Notes                                  |
+| ------------------ | --------------------------- | -------------------------------------- |
+| **Framework**      | Next.js 16 / React 19       | SSR pages, API routes, single codebase |
+| **Language**       | TypeScript                  | Type safety throughout                 |
+| **Database**       | Neon PostgreSQL             | Serverless Postgres                    |
+| **ORM**            | Prisma 7                    | Latest version with full type safety   |
+| **File Storage**   | Cloudflare R2               | S3-compatible object storage           |
+| **Authentication** | NextAuth v5                 | Email/password + GitHub OAuth          |
+| **AI**             | OpenAI gpt-5-nano           | Cost-effective for AI features         |
+| **Styling**        | Tailwind CSS v4 + shadcn/ui | Modern, accessible components          |
+| **Payments**       | Stripe                      | Subscriptions & billing                |
+
+### Important Development Notes
+
+> ⚠️ **Database Migrations**
+>
+> **NEVER** use `prisma db push` or directly update the database structure.
+>
+> Always create migrations that run in development first, then production:
+>
+> ```bash
+> # Create migration
+> npx prisma migrate dev --name <migration_name>
+>
+> # Apply to production
+> npx prisma migrate deploy
+> ```
+
+### Recommended Links
+
+- [Next.js Documentation](https://nextjs.org/docs)
+- [Prisma Documentation](https://www.prisma.io/docs)
+- [NextAuth.js Documentation](https://authjs.dev)
+- [Tailwind CSS v4](https://tailwindcss.com/docs)
+- [shadcn/ui Components](https://ui.shadcn.com)
+- [Neon PostgreSQL](https://neon.tech/docs)
+- [Cloudflare R2](https://developers.cloudflare.com/r2)
+- [Stripe Subscriptions](https://stripe.com/docs/billing/subscriptions)
+
+---
+
+## 💰 Monetization
+
+### Pricing Tiers
+
+```mermaid
+flowchart LR
+    subgraph Free["Free Tier"]
+        F1["50 items total"]
+        F2["3 collections"]
+        F3["Basic types only"]
+        F4["Basic search"]
+        F5["No file uploads"]
+        F6["No AI features"]
+    end
+
+    subgraph Pro["Pro Tier - $8/mo or $72/yr"]
+        P1["Unlimited items"]
+        P2["Unlimited collections"]
+        P3["File & Image uploads"]
+        P4["Custom types (future)"]
+        P5["AI auto-tagging"]
+        P6["AI code explanation"]
+        P7["AI prompt optimizer"]
+        P8["Export (JSON/ZIP)"]
+        P9["Priority support"]
+    end
+```
+
+### Feature Comparison
+
+| Feature                                   | Free |      Pro       |
+| ----------------------------------------- | :--: | :------------: |
+| Items                                     |  50  |   Unlimited    |
+| Collections                               |  3   |   Unlimited    |
+| Snippets, Prompts, Commands, Notes, Links |  ✅  |       ✅       |
+| Files & Images                            |  ❌  |       ✅       |
+| Basic Search                              |  ✅  |       ✅       |
+| Custom Types                              |  ❌  | 🔜 Coming Soon |
+| AI Auto-tagging                           |  ❌  |       ✅       |
+| AI Code Explanation                       |  ❌  |       ✅       |
+| AI Prompt Optimizer                       |  ❌  |       ✅       |
+| Data Export                               |  ❌  |       ✅       |
+| Priority Support                          |  ❌  |       ✅       |
+
+> **Development Note:** During development, all users can access all features. Pro gating will be enabled before launch.
+
+---
+
+## 🎨 UI/UX Guidelines
+
+### Design Principles
+
+- **Modern & Minimal** - Developer-focused aesthetic
+- **Dark Mode Default** - Light mode optional
+- **Clean Typography** - Generous whitespace
+- **Subtle Accents** - Borders and shadows used sparingly
+- **Syntax Highlighting** - For all code blocks
+
+### Design References
+
+- [Notion](https://notion.so) - Clean organization
+- [Linear](https://linear.app) - Modern dev aesthetic
+- [Raycast](https://raycast.com) - Quick access patterns
+
+### Screenshots
+
+Refer to the screenshots below as a base for the dashboard UI. It does not have to be exact. Use it as a reference:
+
+- @context/screenshots/dashboard-ui-main.png
+- @context/screenshots/dashboard-ui-drawer.png
+
+### Layout Structure
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│  DevStash                                    🔍  ⚙️  👤     │
+├──────────────┬──────────────────────────────────────────────┤
+│              │                                              │
+│  TYPES       │  Collections                                 │
+│  ─────────   │  ┌────────┐ ┌────────┐ ┌────────┐           │
+│  📝 Snippets │  │ React  │ │ Python │ │Context │           │
+│  ✨ Prompts  │  │Patterns│ │Snippets│ │ Files  │           │
+│  ⌨️ Commands │  └────────┘ └────────┘ └────────┘           │
+│  📒 Notes    │                                              │
+│  📁 Files    │  Recent Items                                │
+│  🖼️ Images   │  ┌──────────────────────────────────────┐   │
+│  🔗 Links    │  │ 🔷 useAuth hook snippet              │   │
+│              │  ├──────────────────────────────────────┤   │
+│  ─────────   │  │ 🟣 Code review prompt                │   │
+│  COLLECTIONS │  ├──────────────────────────────────────┤   │
+│  React...    │  │ 🟠 git reset --hard HEAD~1           │   │
+│  Python...   │  └──────────────────────────────────────┘   │
+│              │                                              │
+└──────────────┴──────────────────────────────────────────────┘
+```
+
+### Type Colors (CSS Variables)
+
+```css
+:root {
+  --color-snippet: #3b82f6; /* Blue */
+  --color-prompt: #8b5cf6; /* Purple */
+  --color-command: #f97316; /* Orange */
+  --color-note: #fde047; /* Yellow */
+  --color-file: #6b7280; /* Gray */
+  --color-image: #ec4899; /* Pink */
+  --color-link: #10b981; /* Emerald */
+}
+```
+
+### Icon Mapping (Lucide React)
+
+```typescript
+// lib/constants/item-types.ts
+
+import {
+  Code,
+  Sparkles,
+  Terminal,
+  StickyNote,
+  File,
+  Image,
+  Link,
+} from 'lucide-react';
+
+export const ITEM_TYPE_ICONS = {
+  snippet: Code,
+  prompt: Sparkles,
+  command: Terminal,
+  note: StickyNote,
+  file: File,
+  image: Image,
+  link: Link,
+} as const;
+
+export const ITEM_TYPE_COLORS = {
+  snippet: '#3b82f6',
+  prompt: '#8b5cf6',
+  command: '#f97316',
+  note: '#fde047',
+  file: '#6b7280',
+  image: '#ec4899',
+  link: '#10b981',
+} as const;
+```
+
+### Responsive Behavior
+
+| Viewport            | Sidebar                    | Layout                         |
+| ------------------- | -------------------------- | ------------------------------ |
+| Desktop (≥1024px)   | Visible, collapsible       | Full sidebar + main content    |
+| Tablet (768-1023px) | Drawer (hidden by default) | Full-width main content        |
+| Mobile (<768px)     | Drawer (hidden by default) | Stacked cards, simplified grid |
 
 ### Micro-interactions
-- Smooth transitions
-- Hover states on cards
-- Toast notifications for actions
-- Loading skeletons
 
-> 💡 Note yellow (`#fde047`) has low contrast on light backgrounds. Use it as an accent (border, icon), not behind text, or pick a darker shade for light mode.
+- **Transitions** - Smooth 150-200ms easing
+- **Hover States** - Subtle elevation on cards
+- **Toast Notifications** - For CRUD actions
+- **Loading States** - Skeleton placeholders
+- **Drawer Animations** - Slide-in for item editing
 
 ---
 
-## 10. Open Questions
+## 📁 Suggested Project Structure
 
-- [ ] Session strategy: JWT (needed for Credentials sign-in) or database sessions?
-- [ ] Search: Postgres full-text search at first, or an external service later? What does "basic" search mean on the Free plan?
-- [ ] Does the free tier's 50-item limit apply to links and notes too, or only to some types?
-- [ ] R2 access: public bucket URLs or signed URLs? Signed URLs are the safer choice for private files.
-- [ ] Max file size per upload, and a total storage cap for Pro?
-- [ ] Is Redis needed at launch, or can it wait?
+```
+devstash/
+├── prisma/
+│   ├── schema.prisma
+│   ├── migrations/
+│   └── seed.ts
+├── src/
+│   ├── app/
+│   │   ├── (auth)/
+│   │   │   ├── login/
+│   │   │   └── register/
+│   │   ├── (dashboard)/
+│   │   │   ├── items/
+│   │   │   │   └── [type]/
+│   │   │   ├── collections/
+│   │   │   │   └── [id]/
+│   │   │   └── settings/
+│   │   ├── api/
+│   │   │   ├── items/
+│   │   │   ├── collections/
+│   │   │   ├── ai/
+│   │   │   ├── upload/
+│   │   │   └── webhooks/stripe/
+│   │   ├── layout.tsx
+│   │   └── page.tsx
+│   ├── components/
+│   │   ├── ui/           # shadcn components
+│   │   ├── items/
+│   │   ├── collections/
+│   │   ├── layout/
+│   │   └── shared/
+│   ├── lib/
+│   │   ├── prisma.ts
+│   │   ├── auth.ts
+│   │   ├── stripe.ts
+│   │   ├── openai.ts
+│   │   ├── r2.ts
+│   │   └── constants/
+│   ├── hooks/
+│   ├── types/
+│   └── styles/
+│       └── globals.css
+├── public/
+├── .env.example
+├── next.config.ts
+├── tailwind.config.ts
+├── tsconfig.json
+└── package.json
+```
+
+---
+
+## 🚀 Next Steps
+
+1. [ ] Initialize Next.js 16 project with TypeScript
+2. [ ] Set up Prisma with Neon PostgreSQL
+3. [ ] Configure NextAuth v5 (email + GitHub)
+4. [ ] Create database migrations for initial schema
+5. [ ] Seed system item types
+6. [ ] Build core UI components with shadcn/ui
+7. [ ] Implement items CRUD
+8. [ ] Implement collections CRUD
+9. [ ] Add search functionality
+10. [ ] Set up Cloudflare R2 for file uploads
+11. [ ] Integrate Stripe for subscriptions
+12. [ ] Add AI features (OpenAI integration)
+13. [ ] Implement usage limits for free tier
+14. [ ] Testing & polish
+15. [ ] Deploy to production
+
+---
+
+_Last updated: January 2025_
