@@ -1,23 +1,14 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Clock, Pin } from "lucide-react";
 
-import { items } from "@/lib/mock-data";
-import { ItemRow } from "@/components/dashboard/ItemRow";
+import { DashboardItems, DashboardItemsSkeleton } from "@/components/dashboard/DashboardItems";
 import {
   RecentCollections,
   RecentCollectionsSkeleton,
 } from "@/components/dashboard/RecentCollections";
 import { StatsCards, StatsCardsSkeleton } from "@/components/dashboard/StatsCards";
 
-const RECENT_ITEMS_LIMIT = 10;
-
 export default function DashboardPage() {
-  const pinnedItems = items.filter((i) => i.isPinned);
-  const recentItems = [...items]
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .slice(0, RECENT_ITEMS_LIMIT);
-
   return (
     <div className="mx-auto max-w-6xl space-y-10">
       <header>
@@ -44,37 +35,9 @@ export default function DashboardPage() {
         </Suspense>
       </section>
 
-      {pinnedItems.length > 0 && (
-        <ItemSection title="Pinned" icon={<Pin className="size-4" />}>
-          {pinnedItems.map((item) => (
-            <ItemRow key={item.id} item={item} />
-          ))}
-        </ItemSection>
-      )}
-
-      <ItemSection title="Recent Items" icon={<Clock className="size-4" />}>
-        {recentItems.map((item) => (
-          <ItemRow key={item.id} item={item} />
-        ))}
-      </ItemSection>
+      <Suspense fallback={<DashboardItemsSkeleton />}>
+        <DashboardItems />
+      </Suspense>
     </div>
-  );
-}
-
-interface ItemSectionProps {
-  title: string;
-  icon: React.ReactNode;
-  children: React.ReactNode;
-}
-
-function ItemSection({ title, icon, children }: ItemSectionProps) {
-  return (
-    <section>
-      <h2 className="mb-4 flex items-center gap-2 text-muted-foreground">
-        {icon}
-        {title}
-      </h2>
-      <div className="space-y-3">{children}</div>
-    </section>
   );
 }

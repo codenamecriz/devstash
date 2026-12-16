@@ -1,7 +1,7 @@
 import { Folder, FolderHeart, Layers, Star, type LucideIcon } from "lucide-react";
 
 import { getCollectionStats } from "@/lib/db/collections";
-import { items } from "@/lib/mock-data";
+import { getItemStats } from "@/lib/db/items";
 
 interface Stat {
   label: string;
@@ -10,12 +10,12 @@ interface Stat {
 }
 
 export async function StatsCards() {
-  const collectionStats = await getCollectionStats();
+  const [itemStats, collectionStats] = await Promise.all([getItemStats(), getCollectionStats()]);
 
   const stats: Stat[] = [
-    { label: "Items", value: items.length, icon: Layers },
+    { label: "Items", value: itemStats.total, icon: Layers },
     { label: "Collections", value: collectionStats.total, icon: Folder },
-    { label: "Favorite items", value: items.filter((i) => i.isFavorite).length, icon: Star },
+    { label: "Favorite items", value: itemStats.favorites, icon: Star },
     { label: "Favorite collections", value: collectionStats.favorites, icon: FolderHeart },
   ];
 

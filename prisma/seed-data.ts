@@ -15,7 +15,7 @@ export const SYSTEM_ITEM_TYPES = [
   { name: "link", icon: "Link", color: "#10b981" },
 ];
 
-type SeedItem =
+type SeedItem = { isPinned?: boolean } & (
   | {
       type: "snippet" | "prompt" | "command";
       title: string;
@@ -23,7 +23,8 @@ type SeedItem =
       content: string;
       language?: string;
     }
-  | { type: "link"; title: string; description: string; url: string };
+  | { type: "link"; title: string; description: string; url: string }
+);
 
 interface SeedCollection {
   name: string;
@@ -39,6 +40,7 @@ export const COLLECTIONS: SeedCollection[] = [
       {
         type: "snippet",
         title: "useDebounce & useLocalStorage hooks",
+        isPinned: true,
         description: "Debounce a changing value and persist state to localStorage",
         language: "typescript",
         content: `import { useEffect, useState } from "react";
@@ -136,6 +138,7 @@ export function formatDate(date: Date | string, locale = "en-US") {
       {
         type: "prompt",
         title: "Code review prompt",
+        isPinned: true,
         description: "Thorough review focused on bugs, security and readability",
         content: `You are a senior software engineer reviewing a pull request.
 
@@ -246,6 +249,7 @@ CMD ["node", "server.js"]`,
       {
         type: "command",
         title: "Undo last commit, keep changes",
+        isPinned: true,
         description: "Soft reset the last commit so changes stay staged",
         language: "bash",
         content: `git reset --soft HEAD~1`,
