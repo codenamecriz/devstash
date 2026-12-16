@@ -1,10 +1,14 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { Clock, Pin } from "lucide-react";
 
-import { collections, items } from "@/lib/mock-data";
-import { CollectionCard } from "@/components/dashboard/CollectionCard";
+import { items } from "@/lib/mock-data";
 import { ItemRow } from "@/components/dashboard/ItemRow";
-import { StatsCards } from "@/components/dashboard/StatsCards";
+import {
+  RecentCollections,
+  RecentCollectionsSkeleton,
+} from "@/components/dashboard/RecentCollections";
+import { StatsCards, StatsCardsSkeleton } from "@/components/dashboard/StatsCards";
 
 const RECENT_ITEMS_LIMIT = 10;
 
@@ -21,7 +25,9 @@ export default function DashboardPage() {
         <p className="mt-1 text-muted-foreground">Your developer knowledge hub</p>
       </header>
 
-      <StatsCards />
+      <Suspense fallback={<StatsCardsSkeleton />}>
+        <StatsCards />
+      </Suspense>
 
       <section>
         <div className="mb-4 flex items-center justify-between">
@@ -33,11 +39,9 @@ export default function DashboardPage() {
             View all
           </Link>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {collections.map((c) => (
-            <CollectionCard key={c.id} collection={c} />
-          ))}
-        </div>
+        <Suspense fallback={<RecentCollectionsSkeleton />}>
+          <RecentCollections />
+        </Suspense>
       </section>
 
       {pinnedItems.length > 0 && (

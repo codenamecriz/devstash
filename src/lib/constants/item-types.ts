@@ -19,6 +19,11 @@ export const ITEM_TYPE_ICONS: Record<string, LucideIcon> = {
   Link,
 };
 
+// System type names are singular in the database ("snippet"); slugs are plural ("snippets")
+export function getItemTypeSlug(typeName: string): string {
+  return `${typeName.toLowerCase()}s`;
+}
+
 // Keyed by type slug; classes map to the --color-<type> tokens in globals.css
 export const ITEM_TYPE_TEXT_COLORS: Record<string, string> = {
   snippets: "text-snippet",

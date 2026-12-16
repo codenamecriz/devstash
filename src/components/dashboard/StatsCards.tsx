@@ -1,6 +1,7 @@
 import { Folder, FolderHeart, Layers, Star, type LucideIcon } from "lucide-react";
 
-import { collections, items } from "@/lib/mock-data";
+import { getCollectionStats } from "@/lib/db/collections";
+import { items } from "@/lib/mock-data";
 
 interface Stat {
   label: string;
@@ -8,16 +9,14 @@ interface Stat {
   icon: LucideIcon;
 }
 
-export function StatsCards() {
+export async function StatsCards() {
+  const collectionStats = await getCollectionStats();
+
   const stats: Stat[] = [
     { label: "Items", value: items.length, icon: Layers },
-    { label: "Collections", value: collections.length, icon: Folder },
+    { label: "Collections", value: collectionStats.total, icon: Folder },
     { label: "Favorite items", value: items.filter((i) => i.isFavorite).length, icon: Star },
-    {
-      label: "Favorite collections",
-      value: collections.filter((c) => c.isFavorite).length,
-      icon: FolderHeart,
-    },
+    { label: "Favorite collections", value: collectionStats.favorites, icon: FolderHeart },
   ];
 
   return (
@@ -32,6 +31,16 @@ export function StatsCards() {
             <p className="truncate text-sm text-muted-foreground">{label}</p>
           </div>
         </div>
+      ))}
+    </div>
+  );
+}
+
+export function StatsCardsSkeleton() {
+  return (
+    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      {Array.from({ length: 4 }, (_, i) => (
+        <div key={i} className="h-20.5 animate-pulse rounded-xl border bg-card" />
       ))}
     </div>
   );
