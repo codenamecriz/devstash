@@ -1,14 +1,27 @@
+import { Suspense } from "react";
+
+import type { SidebarCollections as SidebarCollectionsData } from "@/lib/db/collections";
+import type { ItemTypeSummary } from "@/lib/db/items";
 import { Logo } from "@/components/dashboard/Logo";
-import { SidebarCollections } from "@/components/dashboard/SidebarCollections";
-import { SidebarTypes } from "@/components/dashboard/SidebarTypes";
+import {
+  SidebarCollections,
+  SidebarCollectionsSkeleton,
+} from "@/components/dashboard/SidebarCollections";
+import { SidebarTypes, SidebarTypesSkeleton } from "@/components/dashboard/SidebarTypes";
 import { SidebarUser } from "@/components/dashboard/SidebarUser";
 
+export interface SidebarData {
+  itemTypes: Promise<ItemTypeSummary[]>;
+  collections: Promise<SidebarCollectionsData>;
+}
+
 interface SidebarProps {
+  data: SidebarData;
   collapsed?: boolean;
   onNavigate?: () => void;
 }
 
-export function Sidebar({ collapsed = false, onNavigate }: SidebarProps) {
+export function Sidebar({ data, collapsed = false, onNavigate }: SidebarProps) {
   return (
     <div
       data-collapsed={collapsed}
@@ -18,8 +31,12 @@ export function Sidebar({ collapsed = false, onNavigate }: SidebarProps) {
         <Logo />
       </div>
       <nav className="flex-1 divide-y overflow-x-hidden overflow-y-auto">
-        <SidebarTypes onNavigate={onNavigate} />
-        <SidebarCollections onNavigate={onNavigate} />
+        <Suspense fallback={<SidebarTypesSkeleton />}>
+          <SidebarTypes itemTypes={data.itemTypes} onNavigate={onNavigate} />
+        </Suspense>
+        <Suspense fallback={<SidebarCollectionsSkeleton />}>
+          <SidebarCollections collections={data.collections} onNavigate={onNavigate} />
+        </Suspense>
       </nav>
       <SidebarUser />
     </div>

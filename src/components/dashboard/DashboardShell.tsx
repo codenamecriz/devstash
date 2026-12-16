@@ -3,13 +3,18 @@
 import { useState } from "react";
 
 import { cn } from "cn";
-import { Sidebar } from "@/components/dashboard/Sidebar";
+import { Sidebar, type SidebarData } from "@/components/dashboard/Sidebar";
 import { TopBar } from "@/components/dashboard/TopBar";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 
 const DESKTOP_QUERY = "(min-width: 768px)";
 
-export function DashboardShell({ children }: { children: React.ReactNode }) {
+interface DashboardShellProps {
+  sidebarData: SidebarData;
+  children: React.ReactNode;
+}
+
+export function DashboardShell({ sidebarData, children }: DashboardShellProps) {
   const [desktopOpen, setDesktopOpen] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -29,13 +34,13 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           desktopOpen ? "w-64" : "w-14"
         )}
       >
-        <Sidebar collapsed={!desktopOpen} />
+        <Sidebar data={sidebarData} collapsed={!desktopOpen} />
       </aside>
 
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent side="left" className="w-64 gap-0 bg-sidebar p-0 md:hidden">
           <SheetTitle className="sr-only">Navigation</SheetTitle>
-          <Sidebar onNavigate={() => setMobileOpen(false)} />
+          <Sidebar data={sidebarData} onNavigate={() => setMobileOpen(false)} />
         </SheetContent>
       </Sheet>
 

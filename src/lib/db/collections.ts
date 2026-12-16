@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 const DEMO_USER_EMAIL = "demo@devstash.io";
 
 const RECENT_COLLECTIONS_LIMIT = 6;
+const SIDEBAR_RECENT_LIMIT = 5;
 
 export interface CollectionType {
   id: string;
@@ -29,17 +30,42 @@ export interface CollectionStats {
   favorites: number;
 }
 
+export interface SidebarCollections {
+  favorites: CollectionSummary[];
+  recent: CollectionSummary[];
+}
+
 const userFilter = { user: { email: DEMO_USER_EMAIL } };
 
 export async function getRecentCollections(
   limit = RECENT_COLLECTIONS_LIMIT
 ): Promise<CollectionSummary[]> {
   await connection();
+  return findCollectionSummaries({ where: {}, take: limit });
+}
 
+// Favorites, plus the most recently updated non-favorites
+export async function getSidebarCollections(
+  recentLimit = SIDEBAR_RECENT_LIMIT
+): Promise<SidebarCollections> {
+  await connection();
+
+  const [favorites, recent] = await Promise.all([
+    findCollectionSummaries({ where: { isFavorite: true } }),
+    findCollectionSummaries({ where: { isFavorite: false }, take: recentLimit }),
+  ]);
+
+  return { favorites, recent };
+}
+
+async function findCollectionSummaries(args: {
+  where: object;
+  take?: number;
+}): Promise<CollectionSummary[]> {
   const collections = await prisma.collection.findMany({
-    where: userFilter,
+    ...args,
+    where: { ...userFilter, ...args.where },
     orderBy: { updatedAt: "desc" },
-    take: limit,
     select: {
       id: true,
       name: true,

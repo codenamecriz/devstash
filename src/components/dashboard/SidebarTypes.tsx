@@ -1,28 +1,55 @@
-import { itemTypes } from "@/lib/mock-data";
-import { ITEM_TYPE_ICONS, ITEM_TYPE_TEXT_COLORS } from "@/lib/constants/item-types";
+"use client";
+
+import { use } from "react";
+
+import type { ItemTypeSummary } from "@/lib/db/items";
+import {
+  getItemTypeLabel,
+  getItemTypeSlug,
+  ITEM_TYPE_ICONS,
+  ITEM_TYPE_TEXT_COLORS,
+  SYSTEM_ITEM_TYPE_ORDER,
+} from "@/lib/constants/item-types";
 import { SidebarLink } from "@/components/dashboard/SidebarLink";
 import { SidebarSection } from "@/components/dashboard/SidebarSection";
 
 interface SidebarTypesProps {
+  itemTypes: Promise<ItemTypeSummary[]>;
   onNavigate?: () => void;
 }
 
-export function SidebarTypes({ onNavigate }: SidebarTypesProps) {
+export function SidebarTypes({ itemTypes, onNavigate }: SidebarTypesProps) {
+  const types = use(itemTypes);
+
   return (
     <SidebarSection title="Types">
-      {itemTypes.map((type) => {
+      {types.map((type) => {
         const Icon = ITEM_TYPE_ICONS[type.icon];
+        const slug = getItemTypeSlug(type.name);
         return (
           <SidebarLink
             key={type.id}
-            href={`/items/${type.slug}`}
-            icon={<Icon className={`size-4 ${ITEM_TYPE_TEXT_COLORS[type.slug]}`} />}
-            label={`${type.name}s`}
+            href={`/items/${slug}`}
+            icon={Icon && <Icon className={`size-4 ${ITEM_TYPE_TEXT_COLORS[slug]}`} />}
+            label={getItemTypeLabel(type.name)}
             trailing={<Count value={type.itemCount} />}
             onNavigate={onNavigate}
           />
         );
       })}
+    </SidebarSection>
+  );
+}
+
+export function SidebarTypesSkeleton() {
+  return (
+    <SidebarSection title="Types">
+      {SYSTEM_ITEM_TYPE_ORDER.map((name) => (
+        <div key={name} className="flex items-center gap-3 px-2 py-1.5 collapsed:justify-center collapsed:py-2">
+          <div className="size-4 animate-pulse rounded bg-muted" />
+          <div className="h-3.5 flex-1 animate-pulse rounded bg-muted collapsed:hidden" />
+        </div>
+      ))}
     </SidebarSection>
   );
 }
