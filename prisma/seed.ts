@@ -54,6 +54,7 @@ async function seedCollections(userId: string, typeIds: Record<string, string>) 
       data: {
         name: collection.name,
         description: collection.description,
+        isFavorite: collection.isFavorite ?? false,
         userId,
         items: {
           create: collection.items.map(({ type, ...item }) => ({

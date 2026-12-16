@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 
 import { prisma } from "@/lib/prisma";
+import { SYSTEM_ITEM_TYPE_ORDER } from "@/lib/constants/item-types";
 
 // Stand-in for the signed-in user until authentication is implemented
 const DEMO_USER_EMAIL = "demo@devstash.io";
@@ -21,6 +22,13 @@ export interface ItemSummary {
 export interface ItemStats {
   total: number;
   favorites: number;
+}
+
+export interface ItemTypeSummary {
+  id: string;
+  name: string;
+  icon: string;
+  itemCount: number;
 }
 
 const userFilter = { user: { email: DEMO_USER_EMAIL } };
@@ -61,6 +69,30 @@ export async function getRecentItems(limit = RECENT_ITEMS_LIMIT): Promise<ItemSu
   await connection();
   const items = await findItems({ where: {}, take: limit });
   return items.map(toSummary);
+}
+
+// System item types with the number of the user's items of each type, in display order
+export async function getSystemItemTypes(): Promise<ItemTypeSummary[]> {
+  await connection();
+
+  const types = await prisma.itemType.findMany({
+    where: { isSystem: true },
+    select: {
+      id: true,
+      name: true,
+      icon: true,
+      _count: { select: { items: { where: userFilter } } },
+    },
+  });
+
+  return types
+    .map(({ _count, ...type }) => ({ ...type, itemCount: _count.items }))
+    .sort((a, b) => typeOrder(a.name) - typeOrder(b.name));
+}
+
+function typeOrder(name: string): number {
+  const index = SYSTEM_ITEM_TYPE_ORDER.indexOf(name);
+  return index === -1 ? SYSTEM_ITEM_TYPE_ORDER.length : index;
 }
 
 export async function getItemStats(): Promise<ItemStats> {

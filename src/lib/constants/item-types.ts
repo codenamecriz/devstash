@@ -19,9 +19,26 @@ export const ITEM_TYPE_ICONS: Record<string, LucideIcon> = {
   Link,
 };
 
+// Display order for the system types (names as stored in the database)
+export const SYSTEM_ITEM_TYPE_ORDER = [
+  "snippet",
+  "prompt",
+  "command",
+  "note",
+  "file",
+  "image",
+  "link",
+];
+
 // System type names are singular in the database ("snippet"); slugs are plural ("snippets")
 export function getItemTypeSlug(typeName: string): string {
   return `${typeName.toLowerCase()}s`;
+}
+
+// "snippet" -> "Snippets"
+export function getItemTypeLabel(typeName: string): string {
+  const slug = getItemTypeSlug(typeName);
+  return slug.charAt(0).toUpperCase() + slug.slice(1);
 }
 
 // Keyed by type slug; classes map to the --color-<type> tokens in globals.css
@@ -43,6 +60,16 @@ export const ITEM_TYPE_BORDER_COLORS: Record<string, string> = {
   files: "border-l-file",
   images: "border-l-image",
   links: "border-l-link",
+};
+
+export const ITEM_TYPE_DOT_COLORS: Record<string, string> = {
+  snippets: "bg-snippet",
+  prompts: "bg-prompt",
+  commands: "bg-command",
+  notes: "bg-note",
+  files: "bg-file",
+  images: "bg-image",
+  links: "bg-link",
 };
 
 export const ITEM_TYPE_BG_COLORS: Record<string, string> = {
