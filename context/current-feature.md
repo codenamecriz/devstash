@@ -1,27 +1,18 @@
 # Current Feature
 
-**Prisma + Neon PostgreSQL Setup** — Set up Prisma 7 ORM with a Neon PostgreSQL (serverless) database and create the initial schema.
+<!-- Feature name and short description -->
 
 ## Status
 
-In Progress
+<!-- Not Started | In Progress | Completed -->
 
 ## Goals
 
-- Use Neon PostgreSQL (serverless)
-- Install and configure Prisma 7 (note breaking changes from earlier versions)
-- Create initial schema based on the data models in `context/project-overview.md` (this will evolve)
-- Include NextAuth models (Account, Session, VerificationToken)
-- Add appropriate indexes and cascade deletes
-- Create the initial migration with `prisma migrate dev` (never `db push`)
+<!-- Goals and requirements -->
 
 ## Notes
 
-- `DATABASE_URL` points to the Neon **development** branch; a separate **production** branch exists. Always create migrations, never push directly unless specified.
-- Prisma 7 has breaking changes. Read the full upgrade guide before implementing: https://www.prisma.io/docs/orm/more/upgrade-guides/upgrading-versions/upgrading-to-prisma-7
-- Setup guide: https://www.prisma.io/docs/getting-started/prisma-orm/quickstart/prisma-postgres
-- Prisma docs: https://prisma.io/docs (fetch latest)
-- Spec: `context/features/database-spec.md`
+<!-- Any extra notes -->
 
 ## History
 
@@ -31,3 +22,5 @@ In Progress
 - **Dashboard UI Phase 1** — shadcn/ui setup (Button, Input, Kbd), `/dashboard` route with sidebar/main placeholders, logo, top bar with search and action buttons (display only), dark theme matched to design (Completed)
 - **Dashboard UI Phase 2** — Sidebar with type links (`/items/[slug]`), favorite/recent collections, user avatar area, collapsible sections; toggle collapses to an icon rail (types only) on desktop and opens a drawer (shadcn Sheet) on mobile; type color tokens and icon map in `lib/constants/item-types.ts` (Completed)
 - **Dashboard UI Phase 3** — Main dashboard area: header, 4 stats cards (items, collections, favorite items, favorite collections), collection cards grid with type-colored borders and icons, pinned items and 10 recent items as item rows with tags and dates; type border/background color maps added to `lib/constants/item-types.ts` (Completed)
+- **Prisma + Neon PostgreSQL Setup** — Prisma 7 with `prisma-client` generator (output `src/generated/prisma`), `prisma.config.ts` with dotenv, Neon driver adapter client singleton in `lib/prisma.ts`; initial schema (users, NextAuth models, items, item types, collections, item-collection join, tags) with indexes and cascade deletes; `init` migration applied to the dev branch; idempotent system item type seed; `scripts/test-db.ts` (`npm run db:test`) for connection, counts and cascade checks (Completed)
+- **Seed Data** — `prisma/seed.ts` rewritten to seed the 7 system item types, a demo user (`demo@devstash.io`, bcryptjs-hashed password, 12 rounds) and 5 collections with 18 sample items (snippets, prompts, commands, real-URL links); sample content in `prisma/seed-data.ts`; seed is re-runnable (resets only the demo user's items and collections); `scripts/test-db.ts` extended to verify the demo user, collections and items against the seed data (Completed)
