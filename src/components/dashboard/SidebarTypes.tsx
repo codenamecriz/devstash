@@ -8,8 +8,10 @@ import {
   getItemTypeSlug,
   ITEM_TYPE_ICONS,
   ITEM_TYPE_TEXT_COLORS,
+  PRO_ITEM_TYPES,
   SYSTEM_ITEM_TYPE_ORDER,
 } from "@/lib/constants/item-types";
+import { Badge } from "@/components/ui/badge";
 import { SidebarLink } from "@/components/dashboard/SidebarLink";
 import { SidebarSection } from "@/components/dashboard/SidebarSection";
 
@@ -32,7 +34,12 @@ export function SidebarTypes({ itemTypes, onNavigate }: SidebarTypesProps) {
             href={`/items/${slug}`}
             icon={Icon && <Icon className={`size-4 ${ITEM_TYPE_TEXT_COLORS[slug]}`} />}
             label={getItemTypeLabel(type.name)}
-            trailing={<Count value={type.itemCount} />}
+            trailing={
+              <span className="flex items-center gap-2">
+                {PRO_ITEM_TYPES.includes(type.name) && <ProBadge />}
+                <Count value={type.itemCount} />
+              </span>
+            }
             onNavigate={onNavigate}
           />
         );
@@ -51,6 +58,17 @@ export function SidebarTypesSkeleton() {
         </div>
       ))}
     </SidebarSection>
+  );
+}
+
+function ProBadge() {
+  return (
+    <Badge
+      variant="outline"
+      className="h-4 px-1.5 text-[10px] font-semibold tracking-wide text-muted-foreground"
+    >
+      PRO
+    </Badge>
   );
 }
 

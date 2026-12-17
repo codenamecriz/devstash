@@ -30,6 +30,9 @@ export const SYSTEM_ITEM_TYPE_ORDER = [
   "link",
 ];
 
+// System types that require a Pro plan (names as stored in the database)
+export const PRO_ITEM_TYPES = ["file", "image"];
+
 // System type names are singular in the database ("snippet"); slugs are plural ("snippets")
 export function getItemTypeSlug(typeName: string): string {
   return `${typeName.toLowerCase()}s`;
