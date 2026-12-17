@@ -1,28 +1,18 @@
-# Current Feature: Fix Mobile Sheet Backdrop + Quick Wins
+# Current Feature
 
-Fix the mobile drawer backdrop that stays over the page after resizing to desktop, plus low-risk cleanups from the code-scanner report.
+<!-- Feature name and short description -->
 
 ## Status
 
-In Progress
+<!-- Not Started | In Progress | Completed -->
 
 ## Goals
 
-- **Mobile drawer backdrop (main fix):** in `DashboardShell.tsx`, close the mobile drawer (`setMobileOpen(false)`) when `matchMedia(DESKTOP_QUERY)` starts matching, so the blurred backdrop no longer stays on screen after widening the window; drop the now-unneeded `md:hidden` on `SheetContent`
-- **Limit pinned items:** add a `take` limit to `getPinnedItems` in `src/lib/db/items.ts` (new constant, e.g. `PINNED_ITEMS_LIMIT`)
-- **Limit sidebar favorites:** add a `take` limit to the favorites query in `getSidebarCollections` in `src/lib/db/collections.ts` (new constant, e.g. `SIDEBAR_FAVORITES_LIMIT`)
-- **Clear `DATABASE_URL` error:** `src/lib/prisma.ts` throws a clear error when `DATABASE_URL` is missing, like `scripts/test-db.ts` does
-- **ESLint ignores generated code:** add `src/generated/**` to `globalIgnores` in `eslint.config.mjs`
-- **Accessible collection dot:** `TypeDot` in `SidebarCollections.tsx` uses `role="img"` (or an `sr-only` label) so its `aria-label` is announced
-- **`Count` not exported:** remove `export` from `Count` in `SidebarTypes.tsx` (only used in that file)
-- **One `cn` import path:** app components import `cn` from `@/lib/utils` (`DashboardShell`, `SidebarCollections`, `SidebarLink`, `SidebarSection`); shadcn `ui/` files stay as generated
+<!-- Goals and requirements -->
 
 ## Notes
 
-- Source: code-scanner report (drawer fix is #6; quick wins are #8, #11, #12, #15, #16, #17)
-- Reproduce the drawer bug: open `/dashboard` under 768px wide, open the drawer, widen past 768px; the page stays blurred until the first click
-- Out of scope because they relate to auth: user filter in `where` (#2), shared current-user helper (#4), demo seed password (#5), mock sidebar user (#10)
-- Out of scope because they are not quick wins: collection count queries (#1), system type unique index (#3), `server-only` package (#7), composite indexes (#9), seed transaction (#13), test-db cleanup (#14), stats query merge (#18), shared script client (#19), file splits
+<!-- Any extra notes -->
 
 ## History
 
@@ -38,3 +28,4 @@ In Progress
 - **Dashboard Items** — Pinned items, 10 recent items and item stats (items, favorite items) now read from Neon via Prisma (`src/lib/db/items.ts`: `getPinnedItems`, `getRecentItems`, `getItemStats`); item row icon/border derived from the item type, tags shown; pinned section hidden when empty; items streamed via `DashboardItems` inside `<Suspense>` with skeleton fallback; seed pins 3 demo items (`isPinned` added to seed data); sidebar still uses mock data (Completed)
 - **Stats & Sidebar** — Sidebar types and collections now read from Neon via Prisma (`getSystemItemTypes` in `src/lib/db/items.ts` with per-type item counts in a fixed display order; `getSidebarCollections` in `src/lib/db/collections.ts` returning favorites plus the 5 most recently updated non-favorites); dashboard layout starts both queries unawaited and the client sidebar reads them with `use()` inside `<Suspense>` with skeleton fallbacks; type links go to `/items/[slug]` with plural labels; favorites keep the star, recents show a colored dot for the most-used type; "View all collections" link to `/collections`; empty groups hidden; seed marks "React Patterns" as a favorite (`isFavorite` added to seed data); dashboard stats were already database-backed (Completed)
 - **Add Pro Badge to Sidebar** — shadcn/ui Badge added (`src/components/ui/badge.tsx`); subtle outline `PRO` badge shown before the item count on the File and Image sidebar types (`ProBadge` in `SidebarTypes.tsx`), hidden in the collapsed icon rail; `PRO_ITEM_TYPES` constant in `lib/constants/item-types.ts`; display only, no gating yet (Completed)
+- **Fix Mobile Sheet Backdrop + Quick Wins** — `DashboardShell` closes the mobile drawer when the viewport reaches the desktop breakpoint (`matchMedia` listener), so the sheet backdrop no longer stays blurred over the page; `md:hidden` removed from `SheetContent`. Quick wins from the code-scanner report: pinned items and sidebar favorites capped at 10 (`PINNED_ITEMS_LIMIT`, `SIDEBAR_FAVORITES_LIMIT`), `lib/prisma.ts` throws a clear error when `DATABASE_URL` is missing, ESLint ignores `src/generated/**`, `TypeDot` has `role="img"`, `Count` no longer exported, dashboard components import `cn` from `@/lib/utils`; `code-scanner` subagent added in `.claude/agents/` (Completed)
