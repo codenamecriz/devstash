@@ -1,18 +1,28 @@
-# Current Feature
+# Current Feature: Fix Mobile Sheet Backdrop + Quick Wins
 
-<!-- Feature name and short description -->
+Fix the mobile drawer backdrop that stays over the page after resizing to desktop, plus low-risk cleanups from the code-scanner report.
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- **Mobile drawer backdrop (main fix):** in `DashboardShell.tsx`, close the mobile drawer (`setMobileOpen(false)`) when `matchMedia(DESKTOP_QUERY)` starts matching, so the blurred backdrop no longer stays on screen after widening the window; drop the now-unneeded `md:hidden` on `SheetContent`
+- **Limit pinned items:** add a `take` limit to `getPinnedItems` in `src/lib/db/items.ts` (new constant, e.g. `PINNED_ITEMS_LIMIT`)
+- **Limit sidebar favorites:** add a `take` limit to the favorites query in `getSidebarCollections` in `src/lib/db/collections.ts` (new constant, e.g. `SIDEBAR_FAVORITES_LIMIT`)
+- **Clear `DATABASE_URL` error:** `src/lib/prisma.ts` throws a clear error when `DATABASE_URL` is missing, like `scripts/test-db.ts` does
+- **ESLint ignores generated code:** add `src/generated/**` to `globalIgnores` in `eslint.config.mjs`
+- **Accessible collection dot:** `TypeDot` in `SidebarCollections.tsx` uses `role="img"` (or an `sr-only` label) so its `aria-label` is announced
+- **`Count` not exported:** remove `export` from `Count` in `SidebarTypes.tsx` (only used in that file)
+- **One `cn` import path:** app components import `cn` from `@/lib/utils` (`DashboardShell`, `SidebarCollections`, `SidebarLink`, `SidebarSection`); shadcn `ui/` files stay as generated
 
 ## Notes
 
-<!-- Any extra notes -->
+- Source: code-scanner report (drawer fix is #6; quick wins are #8, #11, #12, #15, #16, #17)
+- Reproduce the drawer bug: open `/dashboard` under 768px wide, open the drawer, widen past 768px; the page stays blurred until the first click
+- Out of scope because they relate to auth: user filter in `where` (#2), shared current-user helper (#4), demo seed password (#5), mock sidebar user (#10)
+- Out of scope because they are not quick wins: collection count queries (#1), system type unique index (#3), `server-only` package (#7), composite indexes (#9), seed transaction (#13), test-db cleanup (#14), stats query merge (#18), shared script client (#19), file splits
 
 ## History
 

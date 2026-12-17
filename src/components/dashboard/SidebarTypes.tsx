@@ -72,6 +72,6 @@ function ProBadge() {
   );
 }
 
-export function Count({ value }: { value: number }) {
+function Count({ value }: { value: number }) {
   return <span className="text-xs text-muted-foreground tabular-nums">{value}</span>;
 }

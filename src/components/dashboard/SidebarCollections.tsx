@@ -4,7 +4,7 @@ import { use } from "react";
 import Link from "next/link";
 import { Folder, Star } from "lucide-react";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import type { CollectionSummary, SidebarCollections as SidebarCollectionsData } from "@/lib/db/collections";
 import { getItemTypeSlug, ITEM_TYPE_DOT_COLORS } from "@/lib/constants/item-types";
 import { SidebarLink } from "@/components/dashboard/SidebarLink";
@@ -75,6 +75,7 @@ function TypeDot({ collection }: { collection: CollectionSummary }) {
 
   return (
     <span
+      role="img"
       aria-label={primary.name}
       className={cn("size-2 rounded-full", ITEM_TYPE_DOT_COLORS[getItemTypeSlug(primary.name)])}
     />

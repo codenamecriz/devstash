@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { Sidebar, type SidebarData } from "@/components/dashboard/Sidebar";
 import { TopBar } from "@/components/dashboard/TopBar";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -17,6 +17,16 @@ interface DashboardShellProps {
 export function DashboardShell({ sidebarData, children }: DashboardShellProps) {
   const [desktopOpen, setDesktopOpen] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  // Close the mobile drawer when the viewport widens to desktop, so its backdrop doesn't stay on screen
+  useEffect(() => {
+    const desktop = window.matchMedia(DESKTOP_QUERY);
+    function closeOnDesktop() {
+      if (desktop.matches) setMobileOpen(false);
+    }
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, []);
 
   function toggleSidebar() {
     if (window.matchMedia(DESKTOP_QUERY).matches) {
@@ -38,7 +48,7 @@ export function DashboardShell({ sidebarData, children }: DashboardShellProps) {
       </aside>
 
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" className="w-64 gap-0 bg-sidebar p-0 md:hidden">
+        <SheetContent side="left" className="w-64 gap-0 bg-sidebar p-0">
           <SheetTitle className="sr-only">Navigation</SheetTitle>
           <Sidebar data={sidebarData} onNavigate={() => setMobileOpen(false)} />
         </SheetContent>

@@ -7,6 +7,7 @@ import { SYSTEM_ITEM_TYPE_ORDER } from "@/lib/constants/item-types";
 const DEMO_USER_EMAIL = "demo@devstash.io";
 
 const RECENT_ITEMS_LIMIT = 10;
+const PINNED_ITEMS_LIMIT = 10;
 
 export interface ItemSummary {
   id: string;
@@ -59,9 +60,9 @@ function toSummary({ itemType, tags, ...item }: ItemRecord): ItemSummary {
   return { ...item, type: itemType, tags: tags.map((t) => t.name) };
 }
 
-export async function getPinnedItems(): Promise<ItemSummary[]> {
+export async function getPinnedItems(limit = PINNED_ITEMS_LIMIT): Promise<ItemSummary[]> {
   await connection();
-  const items = await findItems({ where: { isPinned: true } });
+  const items = await findItems({ where: { isPinned: true }, take: limit });
   return items.map(toSummary);
 }
 

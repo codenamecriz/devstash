@@ -7,6 +7,7 @@ const DEMO_USER_EMAIL = "demo@devstash.io";
 
 const RECENT_COLLECTIONS_LIMIT = 6;
 const SIDEBAR_RECENT_LIMIT = 5;
+const SIDEBAR_FAVORITES_LIMIT = 10;
 
 export interface CollectionType {
   id: string;
@@ -51,7 +52,7 @@ export async function getSidebarCollections(
   await connection();
 
   const [favorites, recent] = await Promise.all([
-    findCollectionSummaries({ where: { isFavorite: true } }),
+    findCollectionSummaries({ where: { isFavorite: true }, take: SIDEBAR_FAVORITES_LIMIT }),
     findCollectionSummaries({ where: { isFavorite: false }, take: recentLimit }),
   ]);
 
