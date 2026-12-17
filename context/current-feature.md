@@ -1,24 +1,18 @@
-# Current Feature: Add Pro Badge to Sidebar
+# Current Feature
 
-Add a PRO badge to the File and Image types in the sidebar.
+<!-- Feature name and short description -->
 
 ## Status
 
-In Progress
+<!-- Not Started | In Progress | Completed -->
 
 ## Goals
 
-- Show a PRO badge next to the File and Image types in the sidebar
-- Use the shadcn/ui Badge component
-- Keep the badge clean and subtle
-- Badge text is all caps: `PRO`
+<!-- Goals and requirements -->
 
 ## Notes
 
-- Spec: `context/features/add-pro-badge-sidebar.md`
-- File and Image are Pro-only types (see project overview); the badge is display only, no gating yet
-- shadcn Badge is not installed yet (`src/components/ui/` has avatar, button, input, kbd, sheet)
-- Type links render in `src/components/dashboard/SidebarTypes.tsx`
+<!-- Any extra notes -->
 
 ## History
 
@@ -33,3 +27,4 @@ In Progress
 - **Dashboard Collections** — Dashboard collection cards and collection stats now read from Neon via Prisma (`src/lib/db/collections.ts`: `getRecentCollections` for the 6 most recently updated with per-type item counts, `getCollectionStats`); card border color from the most-used type, icons for every type in the collection; stats and collections grid streamed inside `<Suspense>` with skeleton fallbacks (required by Cache Components); demo user stands in until auth; item stats and item rows still use mock data (Completed)
 - **Dashboard Items** — Pinned items, 10 recent items and item stats (items, favorite items) now read from Neon via Prisma (`src/lib/db/items.ts`: `getPinnedItems`, `getRecentItems`, `getItemStats`); item row icon/border derived from the item type, tags shown; pinned section hidden when empty; items streamed via `DashboardItems` inside `<Suspense>` with skeleton fallback; seed pins 3 demo items (`isPinned` added to seed data); sidebar still uses mock data (Completed)
 - **Stats & Sidebar** — Sidebar types and collections now read from Neon via Prisma (`getSystemItemTypes` in `src/lib/db/items.ts` with per-type item counts in a fixed display order; `getSidebarCollections` in `src/lib/db/collections.ts` returning favorites plus the 5 most recently updated non-favorites); dashboard layout starts both queries unawaited and the client sidebar reads them with `use()` inside `<Suspense>` with skeleton fallbacks; type links go to `/items/[slug]` with plural labels; favorites keep the star, recents show a colored dot for the most-used type; "View all collections" link to `/collections`; empty groups hidden; seed marks "React Patterns" as a favorite (`isFavorite` added to seed data); dashboard stats were already database-backed (Completed)
+- **Add Pro Badge to Sidebar** — shadcn/ui Badge added (`src/components/ui/badge.tsx`); subtle outline `PRO` badge shown before the item count on the File and Image sidebar types (`ProBadge` in `SidebarTypes.tsx`), hidden in the collapsed icon rail; `PRO_ITEM_TYPES` constant in `lib/constants/item-types.ts`; display only, no gating yet (Completed)
