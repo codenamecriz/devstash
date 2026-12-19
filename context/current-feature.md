@@ -1,18 +1,38 @@
-# Current Feature
+# Current Feature: Auth Phase 2 - Credentials (Email/Password) Provider
 
-<!-- Feature name and short description -->
+Add a Credentials provider for email/password sign-in, plus a registration API route.
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- Use `bcryptjs` for hashing (already installed)
+- `password` field on the User model (already present in the schema as `String?`, so no migration needed)
+- `src/auth.config.ts`: add a Credentials provider with an `authorize: () => null` placeholder (keeps the config edge-safe)
+- `src/auth.ts`: override the Credentials provider with real bcrypt validation (look up the user by email, compare the password hash)
+- `POST /api/auth/register` route:
+  - Accepts `name`, `email`, `password`, `confirmPassword`
+  - Validates the input (Zod, per coding standards) and checks the passwords match
+  - Checks the user doesn't already exist
+  - Hashes the password with bcryptjs
+  - Creates the user
+  - Returns a success or error JSON response with the right status codes
+- GitHub OAuth keeps working
 
 ## Notes
 
-<!-- Any extra notes -->
+- Split pattern: `auth.config.ts` is shared with `proxy.ts` (edge-safe, no Prisma/bcrypt), so it only gets the placeholder; `auth.ts` replaces it with the real `authorize`
+- JWT sessions are already in place (required for Credentials); the session callback already copies `token.sub` to `session.user.id`
+- Seed uses bcryptjs with 12 rounds; match that in registration
+- Testing:
+  1. Register via curl: `curl -X POST http://localhost:3000/api/auth/register -H "Content-Type: application/json" -d '{"name":"Test","email":"test@test.com","password":"password123","confirmPassword":"password123"}'`
+  2. Go to `/api/auth/signin`
+  3. Sign in with email/password
+  4. Verify redirect to `/dashboard`
+  5. Verify GitHub OAuth still works
+- Reference: https://authjs.dev/getting-started/authentication/credentials
 
 ## History
 
