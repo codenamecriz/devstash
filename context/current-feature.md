@@ -1,38 +1,18 @@
-# Current Feature: Auth Phase 2 - Credentials (Email/Password) Provider
+# Current Feature
 
-Add a Credentials provider for email/password sign-in, plus a registration API route.
+<!-- Feature name and short description -->
 
 ## Status
 
-In Progress
+<!-- Not Started | In Progress | Completed -->
 
 ## Goals
 
-- Use `bcryptjs` for hashing (already installed)
-- `password` field on the User model (already present in the schema as `String?`, so no migration needed)
-- `src/auth.config.ts`: add a Credentials provider with an `authorize: () => null` placeholder (keeps the config edge-safe)
-- `src/auth.ts`: override the Credentials provider with real bcrypt validation (look up the user by email, compare the password hash)
-- `POST /api/auth/register` route:
-  - Accepts `name`, `email`, `password`, `confirmPassword`
-  - Validates the input (Zod, per coding standards) and checks the passwords match
-  - Checks the user doesn't already exist
-  - Hashes the password with bcryptjs
-  - Creates the user
-  - Returns a success or error JSON response with the right status codes
-- GitHub OAuth keeps working
+<!-- Goals and requirements -->
 
 ## Notes
 
-- Split pattern: `auth.config.ts` is shared with `proxy.ts` (edge-safe, no Prisma/bcrypt), so it only gets the placeholder; `auth.ts` replaces it with the real `authorize`
-- JWT sessions are already in place (required for Credentials); the session callback already copies `token.sub` to `session.user.id`
-- Seed uses bcryptjs with 12 rounds; match that in registration
-- Testing:
-  1. Register via curl: `curl -X POST http://localhost:3000/api/auth/register -H "Content-Type: application/json" -d '{"name":"Test","email":"test@test.com","password":"password123","confirmPassword":"password123"}'`
-  2. Go to `/api/auth/signin`
-  3. Sign in with email/password
-  4. Verify redirect to `/dashboard`
-  5. Verify GitHub OAuth still works
-- Reference: https://authjs.dev/getting-started/authentication/credentials
+<!-- Any extra notes -->
 
 ## History
 
@@ -50,3 +30,4 @@ In Progress
 - **Add Pro Badge to Sidebar** — shadcn/ui Badge added (`src/components/ui/badge.tsx`); subtle outline `PRO` badge shown before the item count on the File and Image sidebar types (`ProBadge` in `SidebarTypes.tsx`), hidden in the collapsed icon rail; `PRO_ITEM_TYPES` constant in `lib/constants/item-types.ts`; display only, no gating yet (Completed)
 - **Fix Mobile Sheet Backdrop + Quick Wins** — `DashboardShell` closes the mobile drawer when the viewport reaches the desktop breakpoint (`matchMedia` listener), so the sheet backdrop no longer stays blurred over the page; `md:hidden` removed from `SheetContent`. Quick wins from the code-scanner report: pinned items and sidebar favorites capped at 10 (`PINNED_ITEMS_LIMIT`, `SIDEBAR_FAVORITES_LIMIT`), `lib/prisma.ts` throws a clear error when `DATABASE_URL` is missing, ESLint ignores `src/generated/**`, `TypeDot` has `role="img"`, `Count` no longer exported, dashboard components import `cn` from `@/lib/utils`; `code-scanner` subagent added in `.claude/agents/` (Completed)
 - **Auth Phase 1 - NextAuth + GitHub Provider** — NextAuth v5 (`next-auth@beta`) with `@auth/prisma-adapter`; split config: edge-safe `src/auth.config.ts` (GitHub provider only) and `src/auth.ts` (Prisma adapter reusing `lib/prisma.ts`, JWT sessions, session callback copying `token.sub` to `session.user.id`); handlers exported from `src/app/api/auth/[...nextauth]/route.ts`; `src/proxy.ts` (named `proxy` export, matcher `/dashboard/:path*`) redirects unauthenticated users to the default `/api/auth/signin` with a `callbackUrl`; `src/types/next-auth.d.ts` adds `user.id` to Session; GitHub sign-in verified end to end (account and user rows created); dashboard still reads demo user data (Completed)
+- **Auth Phase 2 - Credentials Provider** — Credentials provider added to edge-safe `src/auth.config.ts` as an `authorize: () => null` placeholder and overridden in `src/auth.ts` with Zod-validated bcrypt login (email trimmed and lowercased; users without a password rejected); `POST /api/auth/register` (`src/app/api/auth/register/route.ts`) validates name/email/password/confirmPassword, returns 400 on invalid input, 409 on duplicate email (including the P2002 race), hashes with bcryptjs (12 rounds) and returns 201 with the user; shared `loginSchema`/`registerSchema` in `src/lib/validations/auth.ts` (8–72 char passwords); `zod` added as a direct dependency; no migration needed (`password` already on User); registration, credentials sign-in and GitHub OAuth verified (Completed)
