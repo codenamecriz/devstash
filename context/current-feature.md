@@ -1,33 +1,18 @@
-# Current Feature: Auth Phase 3 - Auth UI (Sign In, Register & Sign Out)
+# Current Feature
 
-Replace the NextAuth default pages with custom sign-in and register pages, and show the signed-in user's avatar, name and a sign-out menu at the bottom of the sidebar.
+<!-- Feature name and short description -->
 
 ## Status
 
-In Progress
+<!-- Not Started | In Progress | Completed -->
 
 ## Goals
 
-- **Sign in page (`/sign-in`)**: email and password fields, "Sign in with GitHub" button, link to register, form validation and error display
-- **Register page (`/register`)**: name, email, password and confirm password fields; validation (passwords match, email format); submits to `/api/auth/register`; redirects to `/sign-in` on success
-- **Sidebar user area**: user avatar (GitHub image or initials fallback) and user name at the bottom of the sidebar
-- Dropdown/dropup on avatar click with a "Sign out" link; signing out logs the user out and redirects
-- Link to `/profile` from the user area
-- Reusable avatar component that handles both the image and the initials case (e.g. "Brad Traversy" → "BT")
-- NextAuth configured to use the custom sign-in page instead of `/api/auth/signin`
+<!-- Goals and requirements -->
 
 ## Notes
 
-- Spec: `context/features/auth-phase-3-spec.md`
-- Avatar logic: use `image` when the user has one (GitHub), otherwise initials from `name`
-- Reuse the existing `loginSchema`/`registerSchema` in `src/lib/validations/auth.ts` for client-side validation
-- `src/proxy.ts` currently redirects unauthenticated users to `/api/auth/signin`; this should point to `/sign-in` (via `pages.signIn` in the auth config)
-- Spec conflicts to resolve during implementation:
-  - "Dropdown on avatar click" and "clicking on the icon should go to `/profile`" both describe the avatar click; likely the avatar opens the menu, with a "Profile" entry linking to `/profile`
-  - Testing step 4 says "avatar shows in top bar", but the requirements place it at the bottom of the sidebar
-- `/profile` page itself is not in scope (link only)
-- Dashboard data still reads the demo user; switching data to the signed-in user is not in this spec
-- Testing: custom `/sign-in` renders; GitHub and email/password sign-in work; avatar shows (image or initials); dropdown opens; sign out logs out and redirects; `/register` creates an account and redirects to `/sign-in`
+<!-- Any extra notes -->
 
 ## History
 
@@ -46,3 +31,4 @@ In Progress
 - **Fix Mobile Sheet Backdrop + Quick Wins** — `DashboardShell` closes the mobile drawer when the viewport reaches the desktop breakpoint (`matchMedia` listener), so the sheet backdrop no longer stays blurred over the page; `md:hidden` removed from `SheetContent`. Quick wins from the code-scanner report: pinned items and sidebar favorites capped at 10 (`PINNED_ITEMS_LIMIT`, `SIDEBAR_FAVORITES_LIMIT`), `lib/prisma.ts` throws a clear error when `DATABASE_URL` is missing, ESLint ignores `src/generated/**`, `TypeDot` has `role="img"`, `Count` no longer exported, dashboard components import `cn` from `@/lib/utils`; `code-scanner` subagent added in `.claude/agents/` (Completed)
 - **Auth Phase 1 - NextAuth + GitHub Provider** — NextAuth v5 (`next-auth@beta`) with `@auth/prisma-adapter`; split config: edge-safe `src/auth.config.ts` (GitHub provider only) and `src/auth.ts` (Prisma adapter reusing `lib/prisma.ts`, JWT sessions, session callback copying `token.sub` to `session.user.id`); handlers exported from `src/app/api/auth/[...nextauth]/route.ts`; `src/proxy.ts` (named `proxy` export, matcher `/dashboard/:path*`) redirects unauthenticated users to the default `/api/auth/signin` with a `callbackUrl`; `src/types/next-auth.d.ts` adds `user.id` to Session; GitHub sign-in verified end to end (account and user rows created); dashboard still reads demo user data (Completed)
 - **Auth Phase 2 - Credentials Provider** — Credentials provider added to edge-safe `src/auth.config.ts` as an `authorize: () => null` placeholder and overridden in `src/auth.ts` with Zod-validated bcrypt login (email trimmed and lowercased; users without a password rejected); `POST /api/auth/register` (`src/app/api/auth/register/route.ts`) validates name/email/password/confirmPassword, returns 400 on invalid input, 409 on duplicate email (including the P2002 race), hashes with bcryptjs (12 rounds) and returns 201 with the user; shared `loginSchema`/`registerSchema` in `src/lib/validations/auth.ts` (8–72 char passwords); `zod` added as a direct dependency; no migration needed (`password` already on User); registration, credentials sign-in and GitHub OAuth verified (Completed)
+- **Auth Phase 3 - Auth UI** — Custom `/sign-in` and `/register` pages in an `(auth)` route group (shadcn Card, Label, DropdownMenu added) replace the NextAuth defaults: `pages.signIn` set in `src/auth.config.ts` and `src/proxy.ts` redirects to `/sign-in` with a relative `callbackUrl`; server actions in `src/actions/auth.ts` (`signInWithCredentials` via `useActionState` with inline errors and email kept on failure, `signInWithGitHub`, `signOutUser` redirecting to `/sign-in`); `getSafeCallbackUrl` in `src/lib/auth-redirect.ts` allows only same-site relative paths; register form validates with `registerSchema` client-side (per-field errors), posts to `/api/auth/register` and redirects to `/sign-in?registered=1` with an inline "Account created" message; `FormField` uses `useId` because hidden routes stay mounted after client navigation; reusable `UserAvatar` (`src/components/shared/`) shows the image or initials; sidebar user area reads the session (`auth()` started unawaited in the dashboard layout, read with `use()` inside `<Suspense>`) and opens a dropup with Profile (`/profile`, page not built yet) and Sign out; `devIndicators: false` in `next.config.ts`; credentials sign-in, registration, menu and sign-out verified in the browser, GitHub button verified to reach GitHub's login (Completed)
