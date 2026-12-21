@@ -1,3 +1,5 @@
+import { connection } from "next/server";
+
 import { auth } from "@/auth";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { getSidebarCollections } from "@/lib/db/collections";
@@ -13,11 +15,14 @@ async function getSessionUser() {
 export default function DashboardLayout({
   children,
 }: LayoutProps<"/dashboard">) {
+  // Request time only: Prisma calls crypto.getRandomValues(), which can't run during prerender
+  const requestReady = connection();
+
   // Not awaited: the sidebar streams these in with use() inside Suspense
   const sidebarData = {
-    itemTypes: getSystemItemTypes(),
-    collections: getSidebarCollections(),
-    user: getSessionUser(),
+    itemTypes: requestReady.then(() => getSystemItemTypes()),
+    collections: requestReady.then(() => getSidebarCollections()),
+    user: requestReady.then(() => getSessionUser()),
   };
 
   return <DashboardShell sidebarData={sidebarData}>{children}</DashboardShell>;
