@@ -7,6 +7,7 @@ import { signInWithCredentials, signInWithGitHub, type SignInState } from "@/act
 import { Button } from "@/components/ui/button";
 import { FormError, FormField } from "@/components/auth/FormField";
 import { GitHubIcon } from "@/components/auth/GitHubIcon";
+import { ResendVerificationForm } from "@/components/auth/ResendVerificationForm";
 
 const INITIAL_STATE: SignInState = { success: false };
 
@@ -31,10 +32,12 @@ export function SignInForm() {
     <div className="grid gap-4">
       {registered && !error && (
         <p role="status" className="rounded-md bg-emerald-500/10 px-3 py-2 text-sm text-emerald-400">
-          Account created. Sign in to continue.
+          Account created. Check your email to verify your account.
         </p>
       )}
       <FormError message={error} />
+      {/* Keyed by email so a different address starts with a fresh resend state */}
+      {state.unverified && <ResendVerificationForm key={state.email} email={state.email} />}
 
       <form action={signInWithGitHub}>
         <input type="hidden" name="callbackUrl" value={callbackUrl} />

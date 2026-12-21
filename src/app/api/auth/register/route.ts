@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { BCRYPT_SALT_ROUNDS, registerSchema } from "@/lib/validations/auth";
+import { sendVerificationEmail } from "@/lib/verification";
 
 interface RegisteredUser {
   id: string;
@@ -47,6 +48,13 @@ export async function POST(request: Request) {
       data: { name, email, password: hashedPassword },
       select: { id: true, name: true, email: true },
     });
+
+    // The account stays created if this fails; the user can resend from the sign-in page
+    try {
+      await sendVerificationEmail(user.email);
+    } catch (error) {
+      console.error("Failed to send verification email:", error);
+    }
 
     return Response.json({ success: true, data: user } satisfies RegisterResponse, {
       status: 201,

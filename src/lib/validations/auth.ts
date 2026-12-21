@@ -26,3 +26,8 @@ export const registerSchema = z
   });
 
 export type RegisterInput = z.infer<typeof registerSchema>;
+
+// 32 random bytes, hex-encoded
+export const verifyEmailTokenSchema = z.string().regex(/^[a-f0-9]{64}$/);
+
+export const resendVerificationSchema = z.object({ email });
