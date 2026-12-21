@@ -1,18 +1,30 @@
-# Current Feature
+# Current Feature: Email Verification on Register
 
-<!-- Feature name and short description -->
+Users who register with email and password receive a verification email (sent through Resend) and must click the link in it before they can sign in with credentials.
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- Install the `resend` SDK and add a small email helper in `src/lib/` that reads `RESEND_API_KEY` from the env and fails clearly when it is missing
+- On successful `POST /api/auth/register`, create a verification token (random, single-use, expires e.g. in 24h) in the existing `VerificationToken` table and send the verification email with a link to `/verify-email?token=...`
+- Verification email: simple branded message with the link (plain HTML/text is enough)
+- `/verify-email` route checks the token: valid → set `user.emailVerified`, delete the token, show success with a link to sign in; expired or invalid → show an error with a way to request a new email
+- Credentials sign-in rejects users whose `emailVerified` is null, and the sign-in form shows a clear "Please verify your email" message (not the generic invalid credentials error)
+- Resend verification email: action/endpoint to send a fresh link (replaces old tokens for that email), reachable from the sign-in error and the expired-token page; don't reveal whether an email is registered
+- After registering, redirect to `/sign-in?registered=1` with the message changed to "Check your email to verify your account"
+- GitHub OAuth users are unaffected (no verification required)
+- Registration still succeeds (user created) if sending the email fails; the user can resend from the sign-in page
 
 ## Notes
 
-<!-- Any extra notes -->
+- `RESEND_API_KEY` is already in `.env`. No app base URL or sender address variables exist yet: add something like `APP_URL` (or use `AUTH_URL`) for building the link, and an `EMAIL_FROM` sender. Without a verified domain in Resend, the sender must be `onboarding@resend.dev` and mail only reaches the Resend account owner's address.
+- The `VerificationToken` model (identifier, token, expires) and `User.emailVerified` already exist, so no migration should be needed. Store a hashed token if practical.
+- The demo seed user (`demo@devstash.io`) should be seeded with `emailVerified` set so it can still sign in; existing credential users in the dev DB will need `emailVerified` set too (confirm before updating data).
+- Validate the token and resend inputs with Zod; follow the `{ success, data, error }` pattern.
+- Check the Resend SDK docs (Context7) before implementing.
 
 ## History
 
