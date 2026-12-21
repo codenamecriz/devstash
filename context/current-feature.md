@@ -1,30 +1,18 @@
-# Current Feature: Email Verification on Register
+# Current Feature
 
-Users who register with email and password receive a verification email (sent through Resend) and must click the link in it before they can sign in with credentials.
+<!-- Feature name and short description -->
 
 ## Status
 
-In Progress
+<!-- Not Started | In Progress | Completed -->
 
 ## Goals
 
-- Install the `resend` SDK and add a small email helper in `src/lib/` that reads `RESEND_API_KEY` from the env and fails clearly when it is missing
-- On successful `POST /api/auth/register`, create a verification token (random, single-use, expires e.g. in 24h) in the existing `VerificationToken` table and send the verification email with a link to `/verify-email?token=...`
-- Verification email: simple branded message with the link (plain HTML/text is enough)
-- `/verify-email` route checks the token: valid → set `user.emailVerified`, delete the token, show success with a link to sign in; expired or invalid → show an error with a way to request a new email
-- Credentials sign-in rejects users whose `emailVerified` is null, and the sign-in form shows a clear "Please verify your email" message (not the generic invalid credentials error)
-- Resend verification email: action/endpoint to send a fresh link (replaces old tokens for that email), reachable from the sign-in error and the expired-token page; don't reveal whether an email is registered
-- After registering, redirect to `/sign-in?registered=1` with the message changed to "Check your email to verify your account"
-- GitHub OAuth users are unaffected (no verification required)
-- Registration still succeeds (user created) if sending the email fails; the user can resend from the sign-in page
+<!-- Goals and requirements -->
 
 ## Notes
 
-- `RESEND_API_KEY` is already in `.env`. No app base URL or sender address variables exist yet: add something like `APP_URL` (or use `AUTH_URL`) for building the link, and an `EMAIL_FROM` sender. Without a verified domain in Resend, the sender must be `onboarding@resend.dev` and mail only reaches the Resend account owner's address.
-- The `VerificationToken` model (identifier, token, expires) and `User.emailVerified` already exist, so no migration should be needed. Store a hashed token if practical.
-- The demo seed user (`demo@devstash.io`) should be seeded with `emailVerified` set so it can still sign in; existing credential users in the dev DB will need `emailVerified` set too (confirm before updating data).
-- Validate the token and resend inputs with Zod; follow the `{ success, data, error }` pattern.
-- Check the Resend SDK docs (Context7) before implementing.
+<!-- Any extra notes -->
 
 ## History
 
@@ -44,3 +32,4 @@ In Progress
 - **Auth Phase 1 - NextAuth + GitHub Provider** — NextAuth v5 (`next-auth@beta`) with `@auth/prisma-adapter`; split config: edge-safe `src/auth.config.ts` (GitHub provider only) and `src/auth.ts` (Prisma adapter reusing `lib/prisma.ts`, JWT sessions, session callback copying `token.sub` to `session.user.id`); handlers exported from `src/app/api/auth/[...nextauth]/route.ts`; `src/proxy.ts` (named `proxy` export, matcher `/dashboard/:path*`) redirects unauthenticated users to the default `/api/auth/signin` with a `callbackUrl`; `src/types/next-auth.d.ts` adds `user.id` to Session; GitHub sign-in verified end to end (account and user rows created); dashboard still reads demo user data (Completed)
 - **Auth Phase 2 - Credentials Provider** — Credentials provider added to edge-safe `src/auth.config.ts` as an `authorize: () => null` placeholder and overridden in `src/auth.ts` with Zod-validated bcrypt login (email trimmed and lowercased; users without a password rejected); `POST /api/auth/register` (`src/app/api/auth/register/route.ts`) validates name/email/password/confirmPassword, returns 400 on invalid input, 409 on duplicate email (including the P2002 race), hashes with bcryptjs (12 rounds) and returns 201 with the user; shared `loginSchema`/`registerSchema` in `src/lib/validations/auth.ts` (8–72 char passwords); `zod` added as a direct dependency; no migration needed (`password` already on User); registration, credentials sign-in and GitHub OAuth verified (Completed)
 - **Auth Phase 3 - Auth UI** — Custom `/sign-in` and `/register` pages in an `(auth)` route group (shadcn Card, Label, DropdownMenu added) replace the NextAuth defaults: `pages.signIn` set in `src/auth.config.ts` and `src/proxy.ts` redirects to `/sign-in` with a relative `callbackUrl`; server actions in `src/actions/auth.ts` (`signInWithCredentials` via `useActionState` with inline errors and email kept on failure, `signInWithGitHub`, `signOutUser` redirecting to `/sign-in`); `getSafeCallbackUrl` in `src/lib/auth-redirect.ts` allows only same-site relative paths; register form validates with `registerSchema` client-side (per-field errors), posts to `/api/auth/register` and redirects to `/sign-in?registered=1` with an inline "Account created" message; `FormField` uses `useId` because hidden routes stay mounted after client navigation; reusable `UserAvatar` (`src/components/shared/`) shows the image or initials; sidebar user area reads the session (`auth()` started unawaited in the dashboard layout, read with `use()` inside `<Suspense>`) and opens a dropup with Profile (`/profile`, page not built yet) and Sign out; `devIndicators: false` in `next.config.ts`; credentials sign-in, registration, menu and sign-out verified in the browser, GitHub button verified to reach GitHub's login (Completed)
+- **Email Verification on Register** — `resend` added; `src/lib/email.ts` sends through Resend (clear error when `RESEND_API_KEY` is missing; links built from `APP_URL` → `AUTH_URL` → `http://localhost:3000`; sender from `EMAIL_FROM`, default `DevStash <onboarding@resend.dev>`); `src/lib/verification.ts` creates single-use tokens (32 random bytes, only the SHA-256 hash stored in `VerificationToken`, 24h expiry, old tokens replaced) and sends the HTML/text email after `POST /api/auth/register` (registration still succeeds if sending fails); the email link hits `GET /api/auth/verify-email`, which sets `emailVerified`, deletes the token (`deleteMany`, safe on double clicks) and redirects to the `/verify-email?status=verified|expired|invalid` result page; credentials `authorize` throws `EmailNotVerifiedError` (`src/lib/auth-errors.ts`, custom `CredentialsSignin` code) only after the password checks out, and the sign-in form shows a verify message with `ResendVerificationForm` (keyed by email); `resendVerification` action (Zod-validated, 60s cooldown, same message whether or not the email exists) also reachable from the invalid/expired page; register success message now asks the user to check their email; GitHub OAuth unaffected; no migration needed; dev test users removed (only the demo user remains); registration, blocked sign-in, resend, verify, reused-link and verified sign-in tested in the browser. Production needs `APP_URL` set (Completed)
