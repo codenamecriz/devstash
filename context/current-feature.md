@@ -1,18 +1,33 @@
-# Current Feature
+# Current Feature: Auth Phase 3 - Auth UI (Sign In, Register & Sign Out)
 
-<!-- Feature name and short description -->
+Replace the NextAuth default pages with custom sign-in and register pages, and show the signed-in user's avatar, name and a sign-out menu at the bottom of the sidebar.
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- **Sign in page (`/sign-in`)**: email and password fields, "Sign in with GitHub" button, link to register, form validation and error display
+- **Register page (`/register`)**: name, email, password and confirm password fields; validation (passwords match, email format); submits to `/api/auth/register`; redirects to `/sign-in` on success
+- **Sidebar user area**: user avatar (GitHub image or initials fallback) and user name at the bottom of the sidebar
+- Dropdown/dropup on avatar click with a "Sign out" link; signing out logs the user out and redirects
+- Link to `/profile` from the user area
+- Reusable avatar component that handles both the image and the initials case (e.g. "Brad Traversy" → "BT")
+- NextAuth configured to use the custom sign-in page instead of `/api/auth/signin`
 
 ## Notes
 
-<!-- Any extra notes -->
+- Spec: `context/features/auth-phase-3-spec.md`
+- Avatar logic: use `image` when the user has one (GitHub), otherwise initials from `name`
+- Reuse the existing `loginSchema`/`registerSchema` in `src/lib/validations/auth.ts` for client-side validation
+- `src/proxy.ts` currently redirects unauthenticated users to `/api/auth/signin`; this should point to `/sign-in` (via `pages.signIn` in the auth config)
+- Spec conflicts to resolve during implementation:
+  - "Dropdown on avatar click" and "clicking on the icon should go to `/profile`" both describe the avatar click; likely the avatar opens the menu, with a "Profile" entry linking to `/profile`
+  - Testing step 4 says "avatar shows in top bar", but the requirements place it at the bottom of the sidebar
+- `/profile` page itself is not in scope (link only)
+- Dashboard data still reads the demo user; switching data to the signed-in user is not in this spec
+- Testing: custom `/sign-in` renders; GitHub and email/password sign-in work; avatar shows (image or initials); dropdown opens; sign out logs out and redirects; `/register` creates an account and redirects to `/sign-in`
 
 ## History
 

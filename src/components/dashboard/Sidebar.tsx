@@ -8,11 +8,16 @@ import {
   SidebarCollectionsSkeleton,
 } from "@/components/dashboard/SidebarCollections";
 import { SidebarTypes, SidebarTypesSkeleton } from "@/components/dashboard/SidebarTypes";
-import { SidebarUser } from "@/components/dashboard/SidebarUser";
+import {
+  SidebarUser,
+  SidebarUserSkeleton,
+  type SidebarUserData,
+} from "@/components/dashboard/SidebarUser";
 
 export interface SidebarData {
   itemTypes: Promise<ItemTypeSummary[]>;
   collections: Promise<SidebarCollectionsData>;
+  user: Promise<SidebarUserData | null>;
 }
 
 interface SidebarProps {
@@ -38,7 +43,9 @@ export function Sidebar({ data, collapsed = false, onNavigate }: SidebarProps) {
           <SidebarCollections collections={data.collections} onNavigate={onNavigate} />
         </Suspense>
       </nav>
-      <SidebarUser />
+      <Suspense fallback={<SidebarUserSkeleton />}>
+        <SidebarUser user={data.user} />
+      </Suspense>
     </div>
   );
 }

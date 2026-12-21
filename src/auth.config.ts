@@ -5,6 +5,9 @@ import type { NextAuthConfig } from "next-auth";
 // Edge-safe config shared with proxy.ts. The Credentials provider is a
 // placeholder here; auth.ts replaces it with the real bcrypt validation.
 export default {
+  pages: {
+    signIn: "/sign-in",
+  },
   providers: [
     GitHub,
     Credentials({
