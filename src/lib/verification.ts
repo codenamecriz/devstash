@@ -8,6 +8,11 @@ const RESEND_COOLDOWN_MS = 60 * 1000;
 
 export type VerifyEmailResult = "verified" | "expired" | "invalid";
 
+// On unless EMAIL_VERIFICATION_ENABLED is explicitly "false", so a missing variable stays safe
+export function isEmailVerificationEnabled() {
+  return process.env.EMAIL_VERIFICATION_ENABLED?.trim().toLowerCase() !== "false";
+}
+
 // Only the hash is stored, so a leaked database row can't be used as a link
 function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
@@ -59,6 +64,8 @@ export async function sendVerificationEmail(email: string) {
 // Sends a new link only to unverified credential users, at most once per cooldown.
 // Callers show the same message either way so registered emails aren't revealed.
 export async function requestVerificationEmail(email: string) {
+  if (!isEmailVerificationEnabled()) return;
+
   const user = await prisma.user.findUnique({
     where: { email },
     select: { password: true, emailVerified: true },

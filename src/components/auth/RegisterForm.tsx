@@ -12,6 +12,7 @@ type FieldErrors = Partial<Record<keyof RegisterInput, string>>;
 
 interface RegisterResponse {
   success: boolean;
+  data?: { verificationRequired: boolean };
   error?: string;
 }
 
@@ -59,7 +60,7 @@ export function RegisterForm() {
       setFormError(result.error ?? "Registration failed. Please try again.");
       return;
     }
-    router.push("/sign-in?registered=1");
+    router.push(`/sign-in?registered=${result.data?.verificationRequired ? "verify" : "1"}`);
   }
 
   return (

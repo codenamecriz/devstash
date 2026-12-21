@@ -5,6 +5,7 @@ import bcrypt from "bcryptjs";
 import { EmailNotVerifiedError } from "@/lib/auth-errors";
 import { prisma } from "@/lib/prisma";
 import { loginSchema } from "@/lib/validations/auth";
+import { isEmailVerificationEnabled } from "@/lib/verification";
 import authConfig from "./auth.config";
 
 const credentialsProvider = Credentials({
@@ -23,7 +24,7 @@ const credentialsProvider = Credentials({
     const isValid = await bcrypt.compare(password, user.password);
     if (!isValid) return null;
 
-    if (!user.emailVerified) throw new EmailNotVerifiedError();
+    if (!user.emailVerified && isEmailVerificationEnabled()) throw new EmailNotVerifiedError();
 
     return { id: user.id, name: user.name, email: user.email, image: user.image };
   },

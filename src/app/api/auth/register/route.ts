@@ -2,7 +2,7 @@ import bcrypt from "bcryptjs";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { BCRYPT_SALT_ROUNDS, registerSchema } from "@/lib/validations/auth";
-import { sendVerificationEmail } from "@/lib/verification";
+import { isEmailVerificationEnabled, sendVerificationEmail } from "@/lib/verification";
 
 interface RegisteredUser {
   id: string;
@@ -10,8 +10,14 @@ interface RegisteredUser {
   email: string;
 }
 
+interface RegisterResult {
+  user: RegisteredUser;
+  // Tells the client whether to ask the user to check their email
+  verificationRequired: boolean;
+}
+
 type RegisterResponse =
-  | { success: true; data: RegisteredUser; error?: never }
+  | { success: true; data: RegisterResult; error?: never }
   | { success: false; data?: never; error: string };
 
 function errorResponse(error: string, status: number) {
@@ -49,16 +55,20 @@ export async function POST(request: Request) {
       select: { id: true, name: true, email: true },
     });
 
-    // The account stays created if this fails; the user can resend from the sign-in page
-    try {
-      await sendVerificationEmail(user.email);
-    } catch (error) {
-      console.error("Failed to send verification email:", error);
+    const verificationRequired = isEmailVerificationEnabled();
+    if (verificationRequired) {
+      // The account stays created if this fails; the user can resend from the sign-in page
+      try {
+        await sendVerificationEmail(user.email);
+      } catch (error) {
+        console.error("Failed to send verification email:", error);
+      }
     }
 
-    return Response.json({ success: true, data: user } satisfies RegisterResponse, {
-      status: 201,
-    });
+    return Response.json(
+      { success: true, data: { user, verificationRequired } } satisfies RegisterResponse,
+      { status: 201 },
+    );
   } catch (error) {
     if (isUniqueConstraintError(error)) {
       return errorResponse("An account with this email already exists", 409);

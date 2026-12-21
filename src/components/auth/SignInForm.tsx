@@ -21,7 +21,7 @@ export function SignInForm() {
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") ?? "";
   const urlError = searchParams.get("error");
-  const registered = searchParams.has("registered");
+  const registered = searchParams.get("registered");
 
   const [state, formAction, pending] = useActionState(signInWithCredentials, INITIAL_STATE);
   const error =
@@ -32,7 +32,9 @@ export function SignInForm() {
     <div className="grid gap-4">
       {registered && !error && (
         <p role="status" className="rounded-md bg-emerald-500/10 px-3 py-2 text-sm text-emerald-400">
-          Account created. Check your email to verify your account.
+          {registered === "verify"
+            ? "Account created. Check your email to verify your account."
+            : "Account created. You can now sign in."}
         </p>
       )}
       <FormError message={error} />

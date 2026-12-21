@@ -1,18 +1,31 @@
-# Current Feature
+# Current Feature: Email Verification Toggle
 
-<!-- Feature name and short description -->
+Add an env flag to turn the email verification system on or off. Without a domain linked to Resend, only the Resend account email can receive mail, so verification needs to be disabled for now.
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- Add an `EMAIL_VERIFICATION_ENABLED` env variable. Verification stays on unless it is set to `false`.
+- Add one helper, `isEmailVerificationEnabled()` in `src/lib/verification.ts`, so the flag is read in a single place.
+- When verification is off:
+  - `POST /api/auth/register` skips creating the token and sending the Resend email. Any email address can register.
+  - Credentials `authorize` in `src/auth.ts` skips the `emailVerified` check, so unverified users can sign in.
+  - The `resendVerification` action returns early without sending anything.
+  - After registering, the sign-in page shows "Account created. You can now sign in." instead of "Check your email to verify…". The register response tells the form which message to show.
+- When verification is on, everything works exactly as it does now.
+- GitHub OAuth is not affected.
+- Document the variable in `.env.example`, or add it there if it's missing.
 
 ## Notes
 
-<!-- Any extra notes -->
+- Why an env variable: it's the simplest option and can be set per environment (off now, on once a domain is linked to Resend). A database setting or admin toggle would need UI and a migration, which is overkill for this.
+- `emailVerified` is not set when verification is off. Users who register while it's off stay unverified, and if verification is turned back on later, they'll be asked to verify the next time they sign in with credentials. We never claim an email was verified when it wasn't.
+- No migration needed.
+- The verify-email route and page stay as they are. They're only reached through email links.
+- Test: register with an email other than Resend's while the flag is off, then sign in. Then turn the flag back on and check that the current flow still works.
 
 ## History
 
