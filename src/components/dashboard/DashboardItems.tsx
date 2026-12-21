@@ -1,9 +1,12 @@
 import { Clock, Pin } from "lucide-react";
+import { connection } from "next/server";
 
 import { getPinnedItems, getRecentItems } from "@/lib/db/items";
 import { ItemRow } from "@/components/dashboard/ItemRow";
 
 export async function DashboardItems() {
+  // Request time only: Prisma calls crypto.getRandomValues(), which can't run during prerender
+  await connection();
   const [pinnedItems, recentItems] = await Promise.all([getPinnedItems(), getRecentItems()]);
 
   return (
