@@ -1,31 +1,18 @@
-# Current Feature: Email Verification Toggle
+# Current Feature
 
-Add an env flag to turn the email verification system on or off. Without a domain linked to Resend, only the Resend account email can receive mail, so verification needs to be disabled for now.
+<!-- Feature name and short description -->
 
 ## Status
 
-In Progress
+<!-- Not Started | In Progress | Completed -->
 
 ## Goals
 
-- Add an `EMAIL_VERIFICATION_ENABLED` env variable. Verification stays on unless it is set to `false`.
-- Add one helper, `isEmailVerificationEnabled()` in `src/lib/verification.ts`, so the flag is read in a single place.
-- When verification is off:
-  - `POST /api/auth/register` skips creating the token and sending the Resend email. Any email address can register.
-  - Credentials `authorize` in `src/auth.ts` skips the `emailVerified` check, so unverified users can sign in.
-  - The `resendVerification` action returns early without sending anything.
-  - After registering, the sign-in page shows "Account created. You can now sign in." instead of "Check your email to verify…". The register response tells the form which message to show.
-- When verification is on, everything works exactly as it does now.
-- GitHub OAuth is not affected.
-- Document the variable in `.env.example`, or add it there if it's missing.
+<!-- Goals and requirements -->
 
 ## Notes
 
-- Why an env variable: it's the simplest option and can be set per environment (off now, on once a domain is linked to Resend). A database setting or admin toggle would need UI and a migration, which is overkill for this.
-- `emailVerified` is not set when verification is off. Users who register while it's off stay unverified, and if verification is turned back on later, they'll be asked to verify the next time they sign in with credentials. We never claim an email was verified when it wasn't.
-- No migration needed.
-- The verify-email route and page stay as they are. They're only reached through email links.
-- Test: register with an email other than Resend's while the flag is off, then sign in. Then turn the flag back on and check that the current flow still works.
+<!-- Any extra notes -->
 
 ## History
 
@@ -47,3 +34,4 @@ In Progress
 - **Auth Phase 3 - Auth UI** — Custom `/sign-in` and `/register` pages in an `(auth)` route group (shadcn Card, Label, DropdownMenu added) replace the NextAuth defaults: `pages.signIn` set in `src/auth.config.ts` and `src/proxy.ts` redirects to `/sign-in` with a relative `callbackUrl`; server actions in `src/actions/auth.ts` (`signInWithCredentials` via `useActionState` with inline errors and email kept on failure, `signInWithGitHub`, `signOutUser` redirecting to `/sign-in`); `getSafeCallbackUrl` in `src/lib/auth-redirect.ts` allows only same-site relative paths; register form validates with `registerSchema` client-side (per-field errors), posts to `/api/auth/register` and redirects to `/sign-in?registered=1` with an inline "Account created" message; `FormField` uses `useId` because hidden routes stay mounted after client navigation; reusable `UserAvatar` (`src/components/shared/`) shows the image or initials; sidebar user area reads the session (`auth()` started unawaited in the dashboard layout, read with `use()` inside `<Suspense>`) and opens a dropup with Profile (`/profile`, page not built yet) and Sign out; `devIndicators: false` in `next.config.ts`; credentials sign-in, registration, menu and sign-out verified in the browser, GitHub button verified to reach GitHub's login (Completed)
 - **Email Verification on Register** — `resend` added; `src/lib/email.ts` sends through Resend (clear error when `RESEND_API_KEY` is missing; links built from `APP_URL` → `AUTH_URL` → `http://localhost:3000`; sender from `EMAIL_FROM`, default `DevStash <onboarding@resend.dev>`); `src/lib/verification.ts` creates single-use tokens (32 random bytes, only the SHA-256 hash stored in `VerificationToken`, 24h expiry, old tokens replaced) and sends the HTML/text email after `POST /api/auth/register` (registration still succeeds if sending fails); the email link hits `GET /api/auth/verify-email`, which sets `emailVerified`, deletes the token (`deleteMany`, safe on double clicks) and redirects to the `/verify-email?status=verified|expired|invalid` result page; credentials `authorize` throws `EmailNotVerifiedError` (`src/lib/auth-errors.ts`, custom `CredentialsSignin` code) only after the password checks out, and the sign-in form shows a verify message with `ResendVerificationForm` (keyed by email); `resendVerification` action (Zod-validated, 60s cooldown, same message whether or not the email exists) also reachable from the invalid/expired page; register success message now asks the user to check their email; GitHub OAuth unaffected; no migration needed; dev test users removed (only the demo user remains); registration, blocked sign-in, resend, verify, reused-link and verified sign-in tested in the browser. Production needs `APP_URL` set (Completed)
 - **Fix: Dashboard crypto prerender error** — Prisma calls `crypto.getRandomValues()` synchronously now and then, which Cache Components rejects during prerender (intermittent "unstable value `crypto.getRandomValues()`" error on `/dashboard`); the dashboard layout (sidebar types, collections and session user, still started unawaited) and the `StatsCards`, `RecentCollections` and `DashboardItems` sections now wait for `connection()` from `next/server` before querying, so the shell stays prerendered and the data streams in at request time; 8 dashboard reloads with no console errors and all sections rendering (Completed)
+- **Email Verification Toggle** — `EMAIL_VERIFICATION_ENABLED` env flag (on unless set to `false`), read only through `isEmailVerificationEnabled()` in `src/lib/verification.ts`; when off, `POST /api/auth/register` skips the token and Resend email (response now returns `{ user, verificationRequired }`), credentials `authorize` skips the `emailVerified` check, `requestVerificationEmail` returns early, and the register form redirects to `/sign-in?registered=1` ("You can now sign in") instead of `?registered=verify` ("Check your email"); `emailVerified` is never set while off, so those users must verify if the flag is turned back on; `.env.example` added (variable names only, `!.env.example` in `.gitignore`); local `.env` set to `false`; both modes tested in the browser and test users removed. Production needs `EMAIL_VERIFICATION_ENABLED=false` set until a domain is linked to Resend (Completed)
