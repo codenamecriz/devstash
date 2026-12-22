@@ -1,26 +1,18 @@
-# Current Feature: Profile Page
+# Current Feature
 
-Create the profile page with user info, stats, change password and delete account.
+<!-- Feature name and short description -->
 
 ## Status
 
-In Progress
+<!-- Not Started | In Progress | Completed -->
 
 ## Goals
 
-- Profile page at the `/profile` route
-- Display user info: email, name, avatar (GitHub or initials), account creation date
-- Show usage stats: total items, total collections, breakdown by item type
-- Account actions: change password (email users only), delete account with confirmation
-- Follow existing codebase patterns for data fetching and components
+<!-- Goals and requirements -->
 
 ## Notes
 
-- Avatar logic: use the GitHub avatar from OAuth if available, otherwise generate initials from name/email
-- Change password button only appears for users who signed up with email/password (not GitHub OAuth)
-- Delete account needs a confirmation dialog to prevent accidental deletion
-- Item type breakdown shows counts for each type (snippets, prompts, notes, commands, links, files, images)
-- Route must be protected (require authentication)
+<!-- Any extra notes -->
 
 ## History
 
@@ -44,3 +36,4 @@ In Progress
 - **Fix: Dashboard crypto prerender error** — Prisma calls `crypto.getRandomValues()` synchronously now and then, which Cache Components rejects during prerender (intermittent "unstable value `crypto.getRandomValues()`" error on `/dashboard`); the dashboard layout (sidebar types, collections and session user, still started unawaited) and the `StatsCards`, `RecentCollections` and `DashboardItems` sections now wait for `connection()` from `next/server` before querying, so the shell stays prerendered and the data streams in at request time; 8 dashboard reloads with no console errors and all sections rendering (Completed)
 - **Email Verification Toggle** — `EMAIL_VERIFICATION_ENABLED` env flag (on unless set to `false`), read only through `isEmailVerificationEnabled()` in `src/lib/verification.ts`; when off, `POST /api/auth/register` skips the token and Resend email (response now returns `{ user, verificationRequired }`), credentials `authorize` skips the `emailVerified` check, `requestVerificationEmail` returns early, and the register form redirects to `/sign-in?registered=1` ("You can now sign in") instead of `?registered=verify` ("Check your email"); `emailVerified` is never set while off, so those users must verify if the flag is turned back on; `.env.example` added (variable names only, `!.env.example` in `.gitignore`); local `.env` set to `false`; both modes tested in the browser and test users removed. Production needs `EMAIL_VERIFICATION_ENABLED=false` set until a domain is linked to Resend (Completed)
 - **Forgot Password** — "Forgot password?" link beside the Password label on the sign-in form (new `labelAction` prop on `FormField`) leads to `/forgot-password`; `requestPasswordReset` action (Zod-validated, same message for every email, only users with a password, 60s cooldown per email, send errors only logged) emails a link to `/reset-password?token=…` via `sendEmail`; reset tokens reuse `VerificationToken` with a `reset:<email>` identifier (no migration; 32 random bytes, only the SHA-256 hash stored, 1 hour expiry, old tokens replaced) and logic lives in `src/lib/password-reset.ts`; token helpers moved to shared `src/lib/tokens.ts`, and `verifyEmailToken` now rejects reset tokens; `/reset-password` checks the token up front (invalid/expired pages link to a new request, `referrer: "no-referrer"`), and the `resetPassword` action validates new password + confirm (shared `newPassword`/`passwordsMatch` schema pieces), then in one transaction claims the token (`deleteMany` count, single use under concurrent submits), sets the bcrypt hash, sets `emailVerified` if null and returns invalid if the user no longer exists, redirecting to `/sign-in?reset=1` ("Password updated. You can now sign in."); the flow ignores `EMAIL_VERIFICATION_ENABLED`; JWT sessions on other devices stay valid after a reset; request, cooldown, unknown email, mismatch, reset, old/new password sign-in, reused/invalid/expired links, deleted-user token and cross-use at verify-email tested in the browser (email delivery itself untested, as Resend only sends to the account owner) (Completed)
+- **Profile Page** — `/profile` page; the dashboard layout moved into a `(dashboard)` route group (`app/(dashboard)/layout.tsx`, `app/(dashboard)/dashboard/page.tsx`) so the profile shares the sidebar shell, and `/profile/:path*` added to the proxy matcher (the page also checks the session); `getProfile(userId)` in `src/lib/db/profile.ts` reads the signed-in user (not the demo user): name, email, image, join date, `hasPassword` (hash never returned), item and collection totals and per-type counts for all 7 system types in display order; `ProfileInfo` (avatar via `UserAvatar`, new `fallbackClassName` prop), `ProfileStats` with skeleton, `AccountActions` in `src/components/profile/`; shadcn Dialog and AlertDialog added; `ChangePasswordDialog` (current + new + confirm, `changePasswordSchema`, `changePassword` action in `src/actions/profile.ts`, wrong current password as a field error, only shown for accounts with a password and refused server-side otherwise); `DeleteAccountDialog` requires typing `DELETE` (`DELETE_ACCOUNT_CONFIRMATION`/`deleteAccountSchema`, checked client- and server-side), `deleteUserAccount` in `src/lib/account.ts` deletes the user's items first (items → item_types is `ON DELETE RESTRICT`), then the user (cascades collections, custom types, accounts, sessions) and their verification/reset tokens in one transaction, then signs out to `/sign-in?deleted=1` ("Your account has been deleted."); password fields in the change password dialog, sign-in and reset password forms are controlled so React's form reset keeps them after a failed attempt (passwords never echoed from the server); redirect when signed out, real data for two users, change password errors/success, delete cancel/`DELETE` gating/full cascade (checked in the DB) and kept password fields tested in the browser; GitHub-only path untested in the browser (no GitHub user in the dev DB). Dashboard and sidebar still read demo user data (Completed)
