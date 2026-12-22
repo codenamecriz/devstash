@@ -1,11 +1,18 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { AuthError, CredentialsSignin } from "next-auth";
 
 import { signIn, signOut } from "@/auth";
 import { EMAIL_NOT_VERIFIED_CODE } from "@/lib/auth-errors";
 import { getSafeCallbackUrl } from "@/lib/auth-redirect";
-import { loginSchema, resendVerificationSchema } from "@/lib/validations/auth";
+import { requestPasswordResetEmail, resetPasswordWithToken } from "@/lib/password-reset";
+import {
+  forgotPasswordSchema,
+  loginSchema,
+  resendVerificationSchema,
+  resetPasswordSchema,
+} from "@/lib/validations/auth";
 import { requestVerificationEmail } from "@/lib/verification";
 
 export interface SignInState {
@@ -21,6 +28,16 @@ export interface ResendVerificationState {
   success: boolean;
   data?: { message: string };
   error?: string;
+}
+
+export type RequestPasswordResetState = ResendVerificationState;
+
+export interface ResetPasswordState {
+  success: boolean;
+  error?: string;
+  fieldErrors?: { password?: string; confirmPassword?: string };
+  // Set when the link is expired, used or invalid, so the form can offer a new one
+  tokenInvalid?: boolean;
 }
 
 function getSignInErrorState(error: AuthError, email: string): SignInState {
@@ -91,6 +108,66 @@ export async function resendVerification(
       message: "If that account needs verifying, a new link is on its way. Check your inbox.",
     },
   };
+}
+
+export async function requestPasswordReset(
+  _prevState: RequestPasswordResetState,
+  formData: FormData,
+): Promise<RequestPasswordResetState> {
+  const parsed = forgotPasswordSchema.safeParse({ email: formData.get("email") });
+  if (!parsed.success) {
+    return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
+  }
+
+  try {
+    await requestPasswordResetEmail(parsed.data.email);
+  } catch (error) {
+    // Logged only: a distinct error here would reveal that the email is registered
+    console.error("Failed to send password reset email:", error);
+  }
+
+  return {
+    success: true,
+    data: { message: "If an account exists for that email, a reset link is on its way." },
+  };
+}
+
+const INVALID_LINK_STATE: ResetPasswordState = {
+  success: false,
+  tokenInvalid: true,
+  error: "This reset link is invalid, expired or already used.",
+};
+
+export async function resetPassword(
+  _prevState: ResetPasswordState,
+  formData: FormData,
+): Promise<ResetPasswordState> {
+  const parsed = resetPasswordSchema.safeParse({
+    token: formData.get("token"),
+    password: formData.get("password"),
+    confirmPassword: formData.get("confirmPassword"),
+  });
+  if (!parsed.success) {
+    const fieldErrors: ResetPasswordState["fieldErrors"] = {};
+    for (const issue of parsed.error.issues) {
+      const field = issue.path[0];
+      if (field === "token") return INVALID_LINK_STATE;
+      if ((field === "password" || field === "confirmPassword") && !fieldErrors[field]) {
+        fieldErrors[field] = issue.message;
+      }
+    }
+    return { success: false, fieldErrors };
+  }
+
+  try {
+    const result = await resetPasswordWithToken(parsed.data.token, parsed.data.password);
+    if (result !== "reset") return INVALID_LINK_STATE;
+  } catch (error) {
+    console.error("Failed to reset password:", error);
+    return { success: false, error: "Something went wrong. Please try again." };
+  }
+
+  redirect("/sign-in?reset=1");
 }
 
 export async function signInWithGitHub(formData: FormData) {
