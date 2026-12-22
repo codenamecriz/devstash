@@ -48,3 +48,20 @@ export const resetPasswordSchema = z
     confirmPassword: z.string(),
   })
   .refine(passwordsMatch, PASSWORDS_MATCH_ISSUE);
+
+// Typed by the user to confirm account deletion; checked on the client and the server
+export const DELETE_ACCOUNT_CONFIRMATION = "DELETE";
+
+export const deleteAccountSchema = z.object({
+  confirmation: z.literal(DELETE_ACCOUNT_CONFIRMATION, {
+    error: `Type ${DELETE_ACCOUNT_CONFIRMATION} to confirm`,
+  }),
+});
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Current password is required"),
+    password: newPassword,
+    confirmPassword: z.string(),
+  })
+  .refine(passwordsMatch, PASSWORDS_MATCH_ISSUE);

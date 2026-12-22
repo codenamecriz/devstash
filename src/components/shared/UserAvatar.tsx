@@ -6,6 +6,7 @@ interface UserAvatarProps {
   image?: string | null;
   size?: "default" | "sm" | "lg";
   className?: string;
+  fallbackClassName?: string;
 }
 
 export function getInitials(name?: string | null, email?: string | null) {
@@ -20,13 +21,20 @@ export function getInitials(name?: string | null, email?: string | null) {
   return email?.[0]?.toUpperCase() ?? "?";
 }
 
-export function UserAvatar({ name, email, image, size = "default", className }: UserAvatarProps) {
+export function UserAvatar({
+  name,
+  email,
+  image,
+  size = "default",
+  className,
+  fallbackClassName,
+}: UserAvatarProps) {
   const label = name ?? email ?? "User";
 
   return (
     <Avatar size={size} className={className}>
       {image && <AvatarImage src={image} alt={label} />}
-      <AvatarFallback>{getInitials(name, email)}</AvatarFallback>
+      <AvatarFallback className={fallbackClassName}>{getInitials(name, email)}</AvatarFallback>
     </Avatar>
   );
 }

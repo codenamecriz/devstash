@@ -14,7 +14,7 @@ async function getSessionUser() {
 
 export default function DashboardLayout({
   children,
-}: LayoutProps<"/dashboard">) {
+}: LayoutProps<"/">) {
   // Request time only: Prisma calls crypto.getRandomValues(), which can't run during prerender
   const requestReady = connection();
 
