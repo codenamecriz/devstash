@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 
 import { resetPassword, type ResetPasswordState } from "@/actions/auth";
@@ -15,6 +15,9 @@ interface ResetPasswordFormProps {
 
 export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
   const [state, formAction, pending] = useActionState(resetPassword, INITIAL_STATE);
+  // Controlled so React's automatic form reset doesn't clear the fields after a failed attempt
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
 
   return (
     <form action={formAction} className="grid gap-4">
@@ -30,6 +33,8 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
         type="password"
         label="New password"
         autoComplete="new-password"
+        value={password}
+        onChange={(event) => setPassword(event.target.value)}
         error={state.fieldErrors?.password}
         required
       />
@@ -38,6 +43,8 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
         type="password"
         label="Confirm new password"
         autoComplete="new-password"
+        value={confirmPassword}
+        onChange={(event) => setConfirmPassword(event.target.value)}
         error={state.fieldErrors?.confirmPassword}
         required
       />

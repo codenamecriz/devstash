@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
@@ -18,8 +18,10 @@ const URL_ERROR_MESSAGES: Record<string, string> = {
   CredentialsSignin: "Invalid email or password",
 };
 
-function getStatusMessage(registered: string | null, passwordReset: boolean) {
-  if (passwordReset) return "Password updated. You can now sign in.";
+function getStatusMessage(searchParams: URLSearchParams) {
+  const registered = searchParams.get("registered");
+  if (searchParams.get("deleted") === "1") return "Your account has been deleted.";
+  if (searchParams.get("reset") === "1") return "Password updated. You can now sign in.";
   if (registered === "verify") return "Account created. Check your email to verify your account.";
   if (registered) return "Account created. You can now sign in.";
   return undefined;
@@ -29,14 +31,15 @@ export function SignInForm() {
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") ?? "";
   const urlError = searchParams.get("error");
-  const registered = searchParams.get("registered");
-  const passwordReset = searchParams.get("reset") === "1";
 
   const [state, formAction, pending] = useActionState(signInWithCredentials, INITIAL_STATE);
+  // Controlled so React's automatic form reset keeps the password after a failed attempt
+  // (the email survives through state.email; the password is never sent back from the server)
+  const [password, setPassword] = useState("");
   const error =
     state.error ??
     (urlError ? (URL_ERROR_MESSAGES[urlError] ?? "Sign in failed. Please try again.") : undefined);
-  const statusMessage = getStatusMessage(registered, passwordReset);
+  const statusMessage = getStatusMessage(searchParams);
 
   return (
     <div className="grid gap-4">
@@ -79,6 +82,8 @@ export function SignInForm() {
           type="password"
           label="Password"
           autoComplete="current-password"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
           required
           labelAction={
             <Link
