@@ -8,16 +8,25 @@ import { Label } from "@/components/ui/label";
 interface FormFieldProps extends Omit<React.ComponentProps<typeof Input>, "id"> {
   label: string;
   error?: string;
+  // Shown at the end of the label row, e.g. a "Forgot password?" link
+  labelAction?: React.ReactNode;
 }
 
 // Ids come from useId: hidden routes stay mounted after client navigation, so fixed ids would collide
-export function FormField({ label, error, ...inputProps }: FormFieldProps) {
+export function FormField({ label, error, labelAction, ...inputProps }: FormFieldProps) {
   const id = useId();
   const errorId = `${id}-error`;
 
   return (
     <div className="grid gap-2">
-      <Label htmlFor={id}>{label}</Label>
+      {labelAction ? (
+        <div className="flex items-center justify-between gap-2">
+          <Label htmlFor={id}>{label}</Label>
+          {labelAction}
+        </div>
+      ) : (
+        <Label htmlFor={id}>{label}</Label>
+      )}
       <Input
         id={id}
         aria-invalid={error ? true : undefined}

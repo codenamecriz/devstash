@@ -1,7 +1,6 @@
-import { createHash, randomBytes } from "node:crypto";
-
 import { getAppUrl, sendEmail } from "@/lib/email";
 import { prisma } from "@/lib/prisma";
+import { generateToken, hashToken, isPasswordResetIdentifier } from "@/lib/tokens";
 
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 const RESEND_COOLDOWN_MS = 60 * 1000;
@@ -13,13 +12,8 @@ export function isEmailVerificationEnabled() {
   return process.env.EMAIL_VERIFICATION_ENABLED?.trim().toLowerCase() !== "false";
 }
 
-// Only the hash is stored, so a leaked database row can't be used as a link
-function hashToken(token: string) {
-  return createHash("sha256").update(token).digest("hex");
-}
-
 async function createVerificationToken(email: string) {
-  const token = randomBytes(32).toString("hex");
+  const token = generateToken();
 
   await prisma.$transaction([
     prisma.verificationToken.deleteMany({ where: { identifier: email } }),
@@ -88,7 +82,7 @@ export async function verifyEmailToken(token: string): Promise<VerifyEmailResult
   const record = await prisma.verificationToken.findUnique({
     where: { token: hashToken(token) },
   });
-  if (!record) return "invalid";
+  if (!record || isPasswordResetIdentifier(record.identifier)) return "invalid";
 
   if (record.expires < new Date()) {
     await prisma.verificationToken.deleteMany({ where: { token: record.token } });

@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { useActionState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import { signInWithCredentials, signInWithGitHub, type SignInState } from "@/actions/auth";
@@ -17,24 +18,31 @@ const URL_ERROR_MESSAGES: Record<string, string> = {
   CredentialsSignin: "Invalid email or password",
 };
 
+function getStatusMessage(registered: string | null, passwordReset: boolean) {
+  if (passwordReset) return "Password updated. You can now sign in.";
+  if (registered === "verify") return "Account created. Check your email to verify your account.";
+  if (registered) return "Account created. You can now sign in.";
+  return undefined;
+}
+
 export function SignInForm() {
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") ?? "";
   const urlError = searchParams.get("error");
   const registered = searchParams.get("registered");
+  const passwordReset = searchParams.get("reset") === "1";
 
   const [state, formAction, pending] = useActionState(signInWithCredentials, INITIAL_STATE);
   const error =
     state.error ??
     (urlError ? (URL_ERROR_MESSAGES[urlError] ?? "Sign in failed. Please try again.") : undefined);
+  const statusMessage = getStatusMessage(registered, passwordReset);
 
   return (
     <div className="grid gap-4">
-      {registered && !error && (
+      {statusMessage && !error && (
         <p role="status" className="rounded-md bg-emerald-500/10 px-3 py-2 text-sm text-emerald-400">
-          {registered === "verify"
-            ? "Account created. Check your email to verify your account."
-            : "Account created. You can now sign in."}
+          {statusMessage}
         </p>
       )}
       <FormError message={error} />
@@ -72,6 +80,14 @@ export function SignInForm() {
           label="Password"
           autoComplete="current-password"
           required
+          labelAction={
+            <Link
+              href="/forgot-password"
+              className="text-xs text-muted-foreground hover:text-foreground hover:underline"
+            >
+              Forgot password?
+            </Link>
+          }
         />
         <Button type="submit" className="w-full" disabled={pending}>
           {pending ? "Signing in..." : "Sign in"}

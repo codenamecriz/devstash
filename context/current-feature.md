@@ -1,18 +1,27 @@
-# Current Feature
+# Current Feature: Forgot Password
 
-<!-- Feature name and short description -->
+Forgot password link and reset flow, using the existing `VerificationToken` model for password reset tokens.
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- "Forgot password?" link beside the Password label on the sign-in form, pointing to a new `/forgot-password` page in the `(auth)` route group
+- Forgot-password form (email, Zod-validated) calls a `requestPasswordReset` server action returning `{ success, data, error }`; it always shows the same message ("If an account exists, a reset link is on its way") so registered emails aren't revealed; only users with a password get an email (GitHub-only accounts skipped); 60s cooldown per email
+- Reset tokens stored in the existing `VerificationToken` model (no migration), following the `src/lib/verification.ts` pattern: 32 random bytes, only the SHA-256 hash stored, old tokens replaced; identifier `reset:<email>` so they never collide with or delete email-verification tokens; 1 hour expiry, single use
+- Email sent via `sendEmail` from `src/lib/email.ts` (HTML + text), linking to `/reset-password?token=…`
+- `/reset-password` page with new password + confirm form (existing 8–72 char password rules, must match); `resetPassword` server action validates the token, hashes with bcryptjs (12 rounds), updates the password, sets `emailVerified` if it is still null (the link proves email ownership) and deletes the token in one transaction, then redirects to `/sign-in?reset=1`, which shows "Password updated. You can now sign in."
+- Invalid, expired or already-used tokens show an error with a link to request a new reset
+- Verified in the browser: request reset, follow link, sign in with the new password, reused link, expired/invalid link, unknown email; `npm run build` passes
 
 ## Notes
 
-<!-- Any extra notes -->
+- Reset logic in its own `src/lib/password-reset.ts`; share the token hashing helper with `verification.ts` instead of duplicating it
+- `src/proxy.ts` only matches `/dashboard`, so the new pages are public without changes
+- The reset flow ignores `EMAIL_VERIFICATION_ENABLED` (it always needs email). Until a domain is linked to Resend, the `onboarding@resend.dev` sender only delivers to the Resend account owner's address, so production is limited the same way
+- Known limit: sessions are JWT, so existing sessions on other devices stay valid after a reset; signing out other devices is out of scope
 
 ## History
 
