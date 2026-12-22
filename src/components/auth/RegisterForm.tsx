@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { z } from "zod";
 
 import { registerSchema, type RegisterInput } from "@/lib/validations/auth";
@@ -14,6 +15,8 @@ interface RegisterResponse {
   success: boolean;
   data?: { verificationRequired: boolean };
   error?: string;
+  // Set on a 429, so the error shows as a toast instead of inline
+  rateLimited?: boolean;
 }
 
 function getFieldErrors(error: z.ZodError<RegisterInput>): FieldErrors {
@@ -30,7 +33,8 @@ async function registerUser(input: RegisterInput): Promise<RegisterResponse> {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(input),
     });
-    return (await response.json()) as RegisterResponse;
+    const result = (await response.json()) as RegisterResponse;
+    return { ...result, rateLimited: response.status === 429 };
   } catch {
     return { success: false, error: "Could not reach the server. Please try again." };
   }
@@ -57,6 +61,10 @@ export function RegisterForm() {
     const result = await registerUser(parsed.data);
     if (!result.success) {
       setPending(false);
+      if (result.rateLimited) {
+        toast.error(result.error ?? "Too many attempts. Please try again later.");
+        return;
+      }
       setFormError(result.error ?? "Registration failed. Please try again.");
       return;
     }

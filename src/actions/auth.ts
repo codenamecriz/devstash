@@ -1,12 +1,21 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AuthError, CredentialsSignin } from "next-auth";
 
 import { signIn, signOut } from "@/auth";
-import { EMAIL_NOT_VERIFIED_CODE } from "@/lib/auth-errors";
+import { EMAIL_NOT_VERIFIED_CODE, RateLimitedError } from "@/lib/auth-errors";
 import { getSafeCallbackUrl } from "@/lib/auth-redirect";
 import { requestPasswordResetEmail, resetPasswordWithToken } from "@/lib/password-reset";
+import {
+  checkRateLimit,
+  getClientIp,
+  getRateLimitKey,
+  getRateLimitMessage,
+  getRetryAfterSeconds,
+  type RateLimitAction,
+} from "@/lib/rate-limit";
 import {
   forgotPasswordSchema,
   loginSchema,
@@ -15,7 +24,12 @@ import {
 } from "@/lib/validations/auth";
 import { requestVerificationEmail } from "@/lib/verification";
 
-export interface SignInState {
+// Shown by the forms as a toast rather than inline
+interface RateLimitedState {
+  rateLimitError?: string;
+}
+
+export interface SignInState extends RateLimitedState {
   success: boolean;
   error?: string;
   // Echoed back so the email field keeps its value after a failed attempt
@@ -24,7 +38,7 @@ export interface SignInState {
   unverified?: boolean;
 }
 
-export interface ResendVerificationState {
+export interface ResendVerificationState extends RateLimitedState {
   success: boolean;
   data?: { message: string };
   error?: string;
@@ -32,7 +46,7 @@ export interface ResendVerificationState {
 
 export type RequestPasswordResetState = ResendVerificationState;
 
-export interface ResetPasswordState {
+export interface ResetPasswordState extends RateLimitedState {
   success: boolean;
   error?: string;
   fieldErrors?: { password?: string; confirmPassword?: string };
@@ -40,7 +54,25 @@ export interface ResetPasswordState {
   tokenInvalid?: boolean;
 }
 
+// Returns the toast message when the limit is hit, or undefined when the request may go ahead
+async function getRateLimitError(
+  action: RateLimitAction,
+  email?: string,
+): Promise<string | undefined> {
+  const ip = getClientIp(await headers());
+  const limit = await checkRateLimit(action, getRateLimitKey(ip, email));
+  return limit.success ? undefined : getRateLimitMessage(getRetryAfterSeconds(limit.reset));
+}
+
 function getSignInErrorState(error: AuthError, email: string): SignInState {
+  // Thrown from authorize, which holds the login limit so direct API posts are covered too
+  if (error instanceof RateLimitedError) {
+    return {
+      success: false,
+      email,
+      rateLimitError: getRateLimitMessage(error.retryAfterSeconds),
+    };
+  }
   if (error instanceof CredentialsSignin && error.code === EMAIL_NOT_VERIFIED_CODE) {
     return {
       success: false,
@@ -95,6 +127,9 @@ export async function resendVerification(
     return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
 
+  const rateLimitError = await getRateLimitError("resendVerification", parsed.data.email);
+  if (rateLimitError) return { success: false, rateLimitError };
+
   try {
     await requestVerificationEmail(parsed.data.email);
   } catch (error) {
@@ -118,6 +153,9 @@ export async function requestPasswordReset(
   if (!parsed.success) {
     return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
+
+  const rateLimitError = await getRateLimitError("forgotPassword");
+  if (rateLimitError) return { success: false, rateLimitError };
 
   try {
     await requestPasswordResetEmail(parsed.data.email);
@@ -158,6 +196,9 @@ export async function resetPassword(
     }
     return { success: false, fieldErrors };
   }
+
+  const rateLimitError = await getRateLimitError("resetPassword");
+  if (rateLimitError) return { success: false, rateLimitError };
 
   try {
     const result = await resetPasswordWithToken(parsed.data.token, parsed.data.password);
