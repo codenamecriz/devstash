@@ -20,6 +20,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { useSubmitWithoutReset } from "@/hooks/useSubmitWithoutReset";
 
 const INITIAL_STATE: ChangePasswordState = { success: false };
 
@@ -77,7 +78,7 @@ const EMPTY_VALUES: Record<ChangePasswordField, string> = {
 };
 
 function ChangePasswordForm({ onSuccess }: ChangePasswordFormProps) {
-  // Controlled so React's automatic form reset doesn't clear the fields after a failed attempt
+  // Controlled, and submitted without React's form reset, so the fields stay after a failed attempt
   const [values, setValues] = useState(EMPTY_VALUES);
 
   function fieldProps(name: ChangePasswordField) {
@@ -97,9 +98,10 @@ function ChangePasswordForm({ onSuccess }: ChangePasswordFormProps) {
     },
     INITIAL_STATE,
   );
+  const handleSubmit = useSubmitWithoutReset(formAction);
 
   return (
-    <form action={formAction} className="grid gap-4">
+    <form action={formAction} onSubmit={handleSubmit} className="grid gap-4">
       <FormError message={state.error} />
       <FormField
         {...fieldProps("currentPassword")}

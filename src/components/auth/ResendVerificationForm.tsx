@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { resendVerification, type ResendVerificationState } from "@/actions/auth";
 import { Button } from "@/components/ui/button";
 import { FormError, FormField } from "@/components/auth/FormField";
+import { useRateLimitToast } from "@/hooks/useRateLimitToast";
 
 const INITIAL_STATE: ResendVerificationState = { success: false };
 
@@ -15,6 +16,7 @@ interface ResendVerificationFormProps {
 
 export function ResendVerificationForm({ email }: ResendVerificationFormProps) {
   const [state, formAction, pending] = useActionState(resendVerification, INITIAL_STATE);
+  useRateLimitToast(state);
 
   return (
     <form action={formAction} className="grid gap-3">

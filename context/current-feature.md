@@ -1,18 +1,36 @@
-# Current Feature
+# Current Feature: Rate Limiting for Auth
 
-<!-- Feature name and short description -->
+Rate limiting on authentication endpoints to prevent brute force attacks, credential stuffing and abuse of email-sending endpoints, using Upstash Redis with `@upstash/ratelimit`.
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- Add `@upstash/redis` and `@upstash/ratelimit`; `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` added to `.env.example`
+- Reusable `src/lib/rate-limit.ts` utility: Upstash client, sliding window limiters, returns `{ success, remaining, reset }`
+- Client IP from `x-forwarded-for` (Vercel) or request; key by IP, or IP + email where the spec says
+- Fail open (allow the request) if Upstash is unavailable or not configured
+- Limits applied:
+  - Login (credentials): 5 attempts / 15 min, keyed by IP + email
+  - Register: 3 attempts / 1 hour, keyed by IP
+  - Forgot password: 3 attempts / 1 hour, keyed by IP
+  - Reset password: 5 attempts / 15 min, keyed by IP
+  - Resend verification: 3 attempts / 15 min, keyed by IP + email
+- API routes return 429 with `{ error: "Too many attempts. Please try again in X minutes." }` and a `Retry-After` header
+- Frontend shows a user-friendly "too many attempts" message via toast
 
 ## Notes
 
-<!-- Any extra notes -->
+- The spec's endpoint paths don't all match the codebase. Only `POST /api/auth/register` is an API route; login (`signInWithCredentials`), forgot password (`requestPasswordReset`), reset password (`resetPassword`) and resend verification (`resendVerification`) are server actions in `src/actions/auth.ts`. Those get the same limits, checked inside the action (IP from `headers()`), returning the same error message in the action state instead of a 429.
+- Login: rate limit inside `signInWithCredentials` before calling `signIn` (the spec flags NextAuth credentials as tricky; the custom server action already acts as the custom sign-in handler). Decide during implementation whether to also guard the credentials `authorize` path, since `/api/auth/callback/credentials` can still be posted to directly.
+- The existing 60s per-email cooldowns on resend verification and forgot password stay as they are.
+- No toast component exists yet (no shadcn Sonner); adding it is needed for the toast requirement.
+- Upstash free tier: 10k requests/day, enough for auth limiting.
+- Rate limiting middleware is a possible later cleanup, not part of this feature.
+- Implementation: login limit lives in the credentials `authorize` (NextAuth's server-action `signIn` forwards request headers there), so the form and direct `/api/auth/callback/credentials` posts share one counter; it throws `RateLimitedError` (`rate_limited` code, carries `retryAfterSeconds`) before the user lookup/bcrypt. Other actions use `getRateLimitError()` in `src/actions/auth.ts` after Zod validation. Rate limit keys are SHA-256 hashed before going to Redis. Action states carry `rateLimitError`, shown as a toast via `useRateLimitToast`; the register form toasts on 429. shadcn Sonner added, fixed to dark (`next-themes` removed).
+- Upstash's sliding window `reset` is the end of the current fixed window, so "try again in X minutes" can be shorter than the real wait.
 
 ## History
 

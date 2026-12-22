@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { FormError, FormField } from "@/components/auth/FormField";
 import { GitHubIcon } from "@/components/auth/GitHubIcon";
 import { ResendVerificationForm } from "@/components/auth/ResendVerificationForm";
+import { useRateLimitToast } from "@/hooks/useRateLimitToast";
+import { useSubmitWithoutReset } from "@/hooks/useSubmitWithoutReset";
 
 const INITIAL_STATE: SignInState = { success: false };
 
@@ -33,8 +35,10 @@ export function SignInForm() {
   const urlError = searchParams.get("error");
 
   const [state, formAction, pending] = useActionState(signInWithCredentials, INITIAL_STATE);
-  // Controlled so React's automatic form reset keeps the password after a failed attempt
-  // (the email survives through state.email; the password is never sent back from the server)
+  useRateLimitToast(state);
+  const handleSubmit = useSubmitWithoutReset(formAction);
+  // Controlled, and submitted without React's form reset, so the password stays after a
+  // failed attempt (the password is never sent back from the server)
   const [password, setPassword] = useState("");
   const error =
     state.error ??
@@ -66,7 +70,7 @@ export function SignInForm() {
         <span className="h-px flex-1 bg-border" />
       </div>
 
-      <form action={formAction} className="grid gap-4">
+      <form action={formAction} onSubmit={handleSubmit} className="grid gap-4">
         <input type="hidden" name="callbackUrl" value={callbackUrl} />
         <FormField
           name="email"

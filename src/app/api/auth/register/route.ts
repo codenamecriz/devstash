@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rate-limit";
 import { BCRYPT_SALT_ROUNDS, registerSchema } from "@/lib/validations/auth";
 import { isEmailVerificationEnabled, sendVerificationEmail } from "@/lib/verification";
 
@@ -40,6 +41,9 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return errorResponse(parsed.error.issues[0]?.message ?? "Invalid input", 400);
   }
+
+  const limit = await checkRateLimit("register", getClientIp(request.headers));
+  if (!limit.success) return rateLimitResponse(limit.reset);
 
   const { name, email, password } = parsed.data;
 
