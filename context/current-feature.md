@@ -1,27 +1,18 @@
-# Current Feature: Forgot Password
+# Current Feature
 
-Forgot password link and reset flow, using the existing `VerificationToken` model for password reset tokens.
+<!-- Feature name and short description -->
 
 ## Status
 
-In Progress
+<!-- Not Started | In Progress | Completed -->
 
 ## Goals
 
-- "Forgot password?" link beside the Password label on the sign-in form, pointing to a new `/forgot-password` page in the `(auth)` route group
-- Forgot-password form (email, Zod-validated) calls a `requestPasswordReset` server action returning `{ success, data, error }`; it always shows the same message ("If an account exists, a reset link is on its way") so registered emails aren't revealed; only users with a password get an email (GitHub-only accounts skipped); 60s cooldown per email
-- Reset tokens stored in the existing `VerificationToken` model (no migration), following the `src/lib/verification.ts` pattern: 32 random bytes, only the SHA-256 hash stored, old tokens replaced; identifier `reset:<email>` so they never collide with or delete email-verification tokens; 1 hour expiry, single use
-- Email sent via `sendEmail` from `src/lib/email.ts` (HTML + text), linking to `/reset-password?token=…`
-- `/reset-password` page with new password + confirm form (existing 8–72 char password rules, must match); `resetPassword` server action validates the token, hashes with bcryptjs (12 rounds), updates the password, sets `emailVerified` if it is still null (the link proves email ownership) and deletes the token in one transaction, then redirects to `/sign-in?reset=1`, which shows "Password updated. You can now sign in."
-- Invalid, expired or already-used tokens show an error with a link to request a new reset
-- Verified in the browser: request reset, follow link, sign in with the new password, reused link, expired/invalid link, unknown email; `npm run build` passes
+<!-- Goals and requirements -->
 
 ## Notes
 
-- Reset logic in its own `src/lib/password-reset.ts`; share the token hashing helper with `verification.ts` instead of duplicating it
-- `src/proxy.ts` only matches `/dashboard`, so the new pages are public without changes
-- The reset flow ignores `EMAIL_VERIFICATION_ENABLED` (it always needs email). Until a domain is linked to Resend, the `onboarding@resend.dev` sender only delivers to the Resend account owner's address, so production is limited the same way
-- Known limit: sessions are JWT, so existing sessions on other devices stay valid after a reset; signing out other devices is out of scope
+<!-- Any extra notes -->
 
 ## History
 
@@ -44,3 +35,4 @@ In Progress
 - **Email Verification on Register** — `resend` added; `src/lib/email.ts` sends through Resend (clear error when `RESEND_API_KEY` is missing; links built from `APP_URL` → `AUTH_URL` → `http://localhost:3000`; sender from `EMAIL_FROM`, default `DevStash <onboarding@resend.dev>`); `src/lib/verification.ts` creates single-use tokens (32 random bytes, only the SHA-256 hash stored in `VerificationToken`, 24h expiry, old tokens replaced) and sends the HTML/text email after `POST /api/auth/register` (registration still succeeds if sending fails); the email link hits `GET /api/auth/verify-email`, which sets `emailVerified`, deletes the token (`deleteMany`, safe on double clicks) and redirects to the `/verify-email?status=verified|expired|invalid` result page; credentials `authorize` throws `EmailNotVerifiedError` (`src/lib/auth-errors.ts`, custom `CredentialsSignin` code) only after the password checks out, and the sign-in form shows a verify message with `ResendVerificationForm` (keyed by email); `resendVerification` action (Zod-validated, 60s cooldown, same message whether or not the email exists) also reachable from the invalid/expired page; register success message now asks the user to check their email; GitHub OAuth unaffected; no migration needed; dev test users removed (only the demo user remains); registration, blocked sign-in, resend, verify, reused-link and verified sign-in tested in the browser. Production needs `APP_URL` set (Completed)
 - **Fix: Dashboard crypto prerender error** — Prisma calls `crypto.getRandomValues()` synchronously now and then, which Cache Components rejects during prerender (intermittent "unstable value `crypto.getRandomValues()`" error on `/dashboard`); the dashboard layout (sidebar types, collections and session user, still started unawaited) and the `StatsCards`, `RecentCollections` and `DashboardItems` sections now wait for `connection()` from `next/server` before querying, so the shell stays prerendered and the data streams in at request time; 8 dashboard reloads with no console errors and all sections rendering (Completed)
 - **Email Verification Toggle** — `EMAIL_VERIFICATION_ENABLED` env flag (on unless set to `false`), read only through `isEmailVerificationEnabled()` in `src/lib/verification.ts`; when off, `POST /api/auth/register` skips the token and Resend email (response now returns `{ user, verificationRequired }`), credentials `authorize` skips the `emailVerified` check, `requestVerificationEmail` returns early, and the register form redirects to `/sign-in?registered=1` ("You can now sign in") instead of `?registered=verify` ("Check your email"); `emailVerified` is never set while off, so those users must verify if the flag is turned back on; `.env.example` added (variable names only, `!.env.example` in `.gitignore`); local `.env` set to `false`; both modes tested in the browser and test users removed. Production needs `EMAIL_VERIFICATION_ENABLED=false` set until a domain is linked to Resend (Completed)
+- **Forgot Password** — "Forgot password?" link beside the Password label on the sign-in form (new `labelAction` prop on `FormField`) leads to `/forgot-password`; `requestPasswordReset` action (Zod-validated, same message for every email, only users with a password, 60s cooldown per email, send errors only logged) emails a link to `/reset-password?token=…` via `sendEmail`; reset tokens reuse `VerificationToken` with a `reset:<email>` identifier (no migration; 32 random bytes, only the SHA-256 hash stored, 1 hour expiry, old tokens replaced) and logic lives in `src/lib/password-reset.ts`; token helpers moved to shared `src/lib/tokens.ts`, and `verifyEmailToken` now rejects reset tokens; `/reset-password` checks the token up front (invalid/expired pages link to a new request, `referrer: "no-referrer"`), and the `resetPassword` action validates new password + confirm (shared `newPassword`/`passwordsMatch` schema pieces), then in one transaction claims the token (`deleteMany` count, single use under concurrent submits), sets the bcrypt hash, sets `emailVerified` if null and returns invalid if the user no longer exists, redirecting to `/sign-in?reset=1` ("Password updated. You can now sign in."); the flow ignores `EMAIL_VERIFICATION_ENABLED`; JWT sessions on other devices stay valid after a reset; request, cooldown, unknown email, mismatch, reset, old/new password sign-in, reused/invalid/expired links, deleted-user token and cross-use at verify-email tested in the browser (email delivery itself untested, as Resend only sends to the account owner) (Completed)
