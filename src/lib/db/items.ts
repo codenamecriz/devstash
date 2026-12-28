@@ -72,6 +72,12 @@ export async function getRecentItems(limit = RECENT_ITEMS_LIMIT): Promise<ItemSu
   return items.map(toSummary);
 }
 
+export async function getItemsByType(typeName: string): Promise<ItemSummary[]> {
+  await connection();
+  const items = await findItems({ where: { itemType: { name: typeName, isSystem: true } } });
+  return items.map(toSummary);
+}
+
 // System item types with the number of the user's items of each type, in display order
 export async function getSystemItemTypes(): Promise<ItemTypeSummary[]> {
   await connection();

@@ -38,6 +38,11 @@ export function getItemTypeSlug(typeName: string): string {
   return `${typeName.toLowerCase()}s`;
 }
 
+// "snippets" -> "snippet"; undefined when the slug isn't a system type
+export function getItemTypeName(slug: string): string | undefined {
+  return SYSTEM_ITEM_TYPE_ORDER.find((name) => getItemTypeSlug(name) === slug);
+}
+
 // "snippet" -> "Snippets"
 export function getItemTypeLabel(typeName: string): string {
   const slug = getItemTypeSlug(typeName);
