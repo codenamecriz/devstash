@@ -15,9 +15,9 @@ This is the common workflow that we will use for every single feature/fix:
 1. **Document** - Document the feature in @context/current-feature.md.
 2. **Branch** - Create new branch for feature, fix, etc
 3. **Implement** - Implement the feature/fix that I create in @context/current-feature.md
-4. **Test** - Verify it works in the browser. Run `npm run test` for unit tests and `npm run build` to check for errors
+4. **Test** - Write unit tests for new or changed server actions and utilities (not components). Run `npm run test`, then `npm run build` to check for errors. Verify UI changes in the browser
 5. **Iterate** - Iterate and change things if needed
-6. **Commit** - Only after build passes and everything works
+6. **Commit** - Only after tests and build pass and everything works
 7. **Merge** - Merge to main
 8. **Delete Branch** - Delete branch after merge
 9. **Review** - Review AI-generated code periodically and on demand.
