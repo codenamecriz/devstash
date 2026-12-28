@@ -2,6 +2,7 @@ import { connection } from "next/server";
 
 import { auth } from "@/auth";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { ItemDrawerProvider } from "@/components/items/ItemDrawerProvider";
 import { getSidebarCollections } from "@/lib/db/collections";
 import { getSystemItemTypes } from "@/lib/db/items";
 
@@ -25,5 +26,9 @@ export default function DashboardLayout({
     user: requestReady.then(() => getSessionUser()),
   };
 
-  return <DashboardShell sidebarData={sidebarData}>{children}</DashboardShell>;
+  return (
+    <DashboardShell sidebarData={sidebarData}>
+      <ItemDrawerProvider>{children}</ItemDrawerProvider>
+    </DashboardShell>
+  );
 }

@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
 import type { ItemSummary } from "@/lib/db/items";
 import { getItemTypeSlug, ITEM_TYPE_BORDER_COLORS } from "@/lib/constants/item-types";
+import { ItemDrawerTrigger } from "@/components/items/ItemDrawerTrigger";
 import { ItemDate, ItemMarkers, ItemTags, ItemTypeIcon } from "@/components/items/ItemParts";
 
 interface ItemRowProps {
@@ -11,7 +12,7 @@ export function ItemRow({ item }: ItemRowProps) {
   return (
     <div
       className={cn(
-        "flex items-start gap-4 rounded-xl border border-l-2 bg-card p-4 transition-colors duration-200 hover:bg-accent/40",
+        "relative flex items-start gap-4 rounded-xl border border-l-2 bg-card p-4 transition-colors duration-200 hover:bg-accent/40",
         ITEM_TYPE_BORDER_COLORS[getItemTypeSlug(item.type.name)]
       )}
     >
@@ -19,7 +20,9 @@ export function ItemRow({ item }: ItemRowProps) {
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
-          <h3 className="truncate font-medium">{item.title}</h3>
+          <h3 className="min-w-0 font-medium">
+            <ItemDrawerTrigger item={item} />
+          </h3>
           <ItemMarkers isPinned={item.isPinned} isFavorite={item.isFavorite} />
         </div>
         {item.description && (
