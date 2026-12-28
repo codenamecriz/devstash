@@ -1,32 +1,18 @@
-# Current Feature: Signed-In User's Items and Collections
+# Current Feature
 
-The dashboard, sidebar, item lists and item drawer show the signed-in user's own data instead of the demo user's.
+<!-- Feature name and short description -->
 
 ## Status
 
-In Progress
+<!-- Not Started | In Progress | Completed -->
 
 ## Goals
 
-- Dashboard stats, recent collections, pinned items and recent items show only the signed-in user's data
-- Sidebar type counts and collections show only the signed-in user's data
-- `/items/[type]` lists only the signed-in user's items
-- `GET /api/items/[id]` returns only the signed-in user's items, and 404 for anyone else's
-- Any account can save edits to its own items in the drawer
-- The queries in `src/lib/db/items.ts` and `src/lib/db/collections.ts` take a required `userId`, and the hardcoded demo email is removed from both
-- A page opened without a valid session redirects to `/sign-in`
-- New accounts see working empty states on the dashboard, sidebar and item lists
-- Unit tests check that the item and collection queries filter by the given user
+<!-- Goals and requirements -->
 
 ## Notes
 
-- Follows the existing `getProfile(userId)` pattern: the caller reads the session and passes the ID in; a required `userId` means TypeScript flags any call that leaves it out
-- The session has to be read inside `<Suspense>`, after `connection()`, so the page shells stay prerendered
-- The system item types are shared by all users; only their counts are per user
-- No schema change or migration
-- The demo user and seed data stay, and still work when signed in as `demo@devstash.io`
-- Browser check with two accounts: the demo user and a new, empty one (delete the new account afterwards)
-- Out of scope: creating items or collections, and the `/collections` page
+<!-- Any extra notes -->
 
 ## History
 
@@ -56,3 +42,4 @@ In Progress
 - **Vitest Setup** — Vitest 5 for unit tests of server actions and utilities only (`vitest.config.mts`: node environment, `src/{actions,lib}/**/*.test.ts`, `@/*` alias from tsconfig, `mockReset` and `unstubEnvs`); `npm run test` (single run) and `npm run test:watch` start through `scripts/vitest.mjs`, which uppercases the Windows drive letter because Vitest fails with "failed to find the runner" from a `c:` path (so `npx vitest` can still fail there); `@types/node` moved from 20 to 24 (Vitest 5 peer requirement); 32 starter tests for the profile actions, rate limiting and safe callback URLs, with auth, account and Upstash modules mocked; workflow, testing standards, `CLAUDE.md` and the `/feature` skill docs updated (Completed)
 - **Item Drawer** — Clicking an item on the dashboard or `/items/[type]` opens a right-side drawer (shadcn Sheet, full width on mobile) with the item's details; `ItemDrawerProvider` (client, in the `(dashboard)` layout) holds the open item and closes the drawer on browser back/forward, and `ItemDrawerTrigger` turns the card title into a button whose `::after` covers the whole card, so `ItemCard` and `ItemRow` stay server components; title, type, description, pin and favorite show right away from the card data while `useItemDetail` (`src/hooks/`) fetches `GET /api/items/[id]` (401 signed out, 404 unknown item, 500 on errors; response types in `src/types/items.ts`) with a skeleton and an inline error message; `getItemDetail` in `src/lib/db/items.ts` adds content, URL, file name, language, collections and updated date; action bar with Favorite, Pin, Copy and Edit on the left and Delete on the right, only Copy (content or URL, with a toast) works so far; content is plain text, no code editor or highlighting yet; 3 unit tests for `getItemDetail`; loading, copy, close, back button, failed request and mobile layout tested in the browser; tags, active favorite star and file names in the drawer untested (no demo items have them). Still reads demo user data, for any signed-in user (Completed)
 - **Item Drawer Edit Mode** — The drawer's Edit button switches the open drawer to an inline form (`ItemDrawerEditForm` in `src/components/items/`, controlled inputs, no form library) with Save and Cancel in place of the action bar; title, description and tags for every type, content for snippet/prompt/command/note, language for snippet/command, URL for link (type lists in `lib/constants/item-types.ts`), while file name, collections and dates stay read-only (`ItemDrawerSections.tsx`, shared by both modes); `updateItem(itemId, data)` in `src/actions/items.ts` checks the session, validates with `updateItemSchema` (`src/lib/validations/items.ts`: blank optional text becomes null, missing fields stay unchanged, only http/https URLs, duplicate tags dropped) and returns `{ success, data, error }` with the Zod messages joined; `updateItem` in `src/lib/db/items.ts` updates by item and user id in one query (null when not found or not owned), replaces the tags (`set: []` + `connectOrCreate`) and returns the `ItemDetail`, which the drawer shows without a second fetch, followed by a toast and `router.refresh()`; `parseTags` in `src/lib/tags.ts`; shadcn Textarea added; 22 new unit tests; save, tag replacement, cancel, blank title, invalid URL, fields per type and mobile layout tested in the browser; notes, files and images untested there. Closing the drawer (Escape, outside click, back) discards unsaved edits without a warning. Items are still read from the demo user but saved as the signed-in user, so other accounts get "This item could not be found." on save (Completed)
+- **Signed-In User's Items and Collections** — Dashboard, sidebar, `/items/[type]` and the item drawer now read the signed-in user's data instead of the demo user's; every query in `src/lib/db/items.ts` and `src/lib/db/collections.ts` takes a required `userId` (first argument) and the hardcoded demo email is gone; `requireUserId()` in `src/lib/session.ts` waits for `connection()`, returns the session user's id or redirects to `/sign-in` (a fallback behind the proxy), used by `StatsCards`, `RecentCollections`, `DashboardItems` and `ItemsGrid` inside `<Suspense>`, so the shells stay prerendered; the dashboard layout reads the session once for the sidebar (empty without one); `GET /api/items/[id]` returns 404 for another user's item; no schema change, demo user and seed data unchanged; 11 new unit tests (user filter on every query, `requireUserId`); demo user, new empty account (empty messages, demo item 404, editing its own note), signed-out redirect and switching accounts in the same tab tested in the browser, test accounts removed. A deleted account still signed in on another device sees an empty dashboard (only `/profile` redirects). Adding items to collections must later check that both belong to the same user, as collection cards count every item in the collection (Completed)
