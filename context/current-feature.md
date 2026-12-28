@@ -1,33 +1,18 @@
-# Current Feature: Item Create
+# Current Feature
 
-Add new items through a modal dialog opened from the "New Item" button in the top bar.
+<!-- Feature name and short description -->
 
 ## Status
 
-In Progress
+<!-- Not Started | In Progress | Completed -->
 
 ## Goals
 
-- "New Item" button in the top bar opens a shadcn Dialog
-- Type selector with snippet, prompt, command, note and link
-- Fields shown depend on the selected type:
-  - All types: title (required), description, tags
-  - Snippet and command: content, language
-  - Prompt and note: content
-  - Link: URL (required)
-- `createItem` server action with Zod validation
-- `createItem` query function in `src/lib/db/items.ts`
-- On success: show a toast, close the dialog and refresh the page data
+<!-- Goals and requirements -->
 
 ## Notes
 
-- Spec: `context/features/item-create-spec.md`
-- File and image types are not in the type selector
-- The "New Item" button already exists in `src/components/dashboard/TopBar.tsx` (display only); "New Collection" stays display only
-- Reuse from edit mode: field rules in `src/lib/validations/items.ts`, `parseTags`, the per-type field lists in `lib/constants/item-types.ts` and the `{ success, data, error }` action pattern
-- The item is created for the signed-in user
-- The spec marks only title and URL as required, so content can be blank
-- Unit tests for the server action, validation and query function
+<!-- Any extra notes -->
 
 ## History
 
@@ -59,3 +44,4 @@ In Progress
 - **Item Drawer Edit Mode** — The drawer's Edit button switches the open drawer to an inline form (`ItemDrawerEditForm` in `src/components/items/`, controlled inputs, no form library) with Save and Cancel in place of the action bar; title, description and tags for every type, content for snippet/prompt/command/note, language for snippet/command, URL for link (type lists in `lib/constants/item-types.ts`), while file name, collections and dates stay read-only (`ItemDrawerSections.tsx`, shared by both modes); `updateItem(itemId, data)` in `src/actions/items.ts` checks the session, validates with `updateItemSchema` (`src/lib/validations/items.ts`: blank optional text becomes null, missing fields stay unchanged, only http/https URLs, duplicate tags dropped) and returns `{ success, data, error }` with the Zod messages joined; `updateItem` in `src/lib/db/items.ts` updates by item and user id in one query (null when not found or not owned), replaces the tags (`set: []` + `connectOrCreate`) and returns the `ItemDetail`, which the drawer shows without a second fetch, followed by a toast and `router.refresh()`; `parseTags` in `src/lib/tags.ts`; shadcn Textarea added; 22 new unit tests; save, tag replacement, cancel, blank title, invalid URL, fields per type and mobile layout tested in the browser; notes, files and images untested there. Closing the drawer (Escape, outside click, back) discards unsaved edits without a warning. Items are still read from the demo user but saved as the signed-in user, so other accounts get "This item could not be found." on save (Completed)
 - **Signed-In User's Items and Collections** — Dashboard, sidebar, `/items/[type]` and the item drawer now read the signed-in user's data instead of the demo user's; every query in `src/lib/db/items.ts` and `src/lib/db/collections.ts` takes a required `userId` (first argument) and the hardcoded demo email is gone; `requireUserId()` in `src/lib/session.ts` waits for `connection()`, returns the session user's id or redirects to `/sign-in` (a fallback behind the proxy), used by `StatsCards`, `RecentCollections`, `DashboardItems` and `ItemsGrid` inside `<Suspense>`, so the shells stay prerendered; the dashboard layout reads the session once for the sidebar (empty without one); `GET /api/items/[id]` returns 404 for another user's item; no schema change, demo user and seed data unchanged; 11 new unit tests (user filter on every query, `requireUserId`); demo user, new empty account (empty messages, demo item 404, editing its own note), signed-out redirect and switching accounts in the same tab tested in the browser, test accounts removed. A deleted account still signed in on another device sees an empty dashboard (only `/profile` redirects). Adding items to collections must later check that both belong to the same user, as collection cards count every item in the collection (Completed)
 - **Delete Item** — The item drawer's Delete button now works: `DeleteItemDialog` (`src/components/items/`, shadcn AlertDialog) names the item (highlighted title) and warns that it can't be undone, disables both buttons and shows "Deleting..." while running, then closes the dialog and drawer with an "Item deleted" toast and `router.refresh()`; on failure it shows an error toast and stays open for a retry; `deleteItem(itemId)` in `src/actions/items.ts` checks the session and id (`itemIdSchema`) and returns `{ success, data, error }`; `deleteItem(userId, id)` in `src/lib/db/items.ts` uses `deleteMany` filtered by item and user, so a missing item and another user's item both give "This item could not be found."; permanent delete, no schema change, collection links cascade while collections and tags stay; only in the drawer's view mode, Favorite and Pin still display only; 7 new unit tests; Cancel, Escape, pending state, failed request and retry, success, sidebar count, collection link cascade (checked in the DB) and a long title on mobile tested in the browser. The drawer isn't dimmed behind the dialog. An item already deleted elsewhere stays in the list until the page refreshes. Stored files must also be deleted from R2 once uploads exist (Completed)
+- **Item Create** — The top bar's "New Item" button opens a dialog (`CreateItemDialog` in `src/components/items/`, shadcn Dialog) with a type selector (`ItemTypeSelector`, radio buttons for snippet, prompt, command, note and link from `CREATABLE_ITEM_TYPES` in `lib/constants/item-types.ts`; snippet by default, file and image left out until uploads exist) and the fields of the chosen type; Create stays disabled until there is a title (and a URL for links), an error toast keeps the dialog open, and success closes it with an "Item created" toast and `router.refresh()`; the fields live in `ItemFormFields`, now shared with the drawer's edit form; `createItem(data)` in `src/actions/items.ts` checks the session, validates with `createItemSchema` (`src/lib/validations/items.ts`, a union by type that drops fields the type doesn't have, rejects other types and requires an http/https URL for links) and returns `{ success, data, error }`; `createItem(userId, data)` in `src/lib/db/items.ts` looks up the system type, sets `contentType` (URL for links, otherwise TEXT) and connects or creates the tags; no schema change; content can be blank; 16 new unit tests; fields per type, keyboard type selection, invalid URL, creating a note and a link, double click, tags, reset on reopen, mobile layout and editing in the drawer tested in the browser, creating snippets, prompts and commands only in unit tests. Closing the dialog discards the input without a warning, and the drawer's edit form still allows blanking a link's URL. `next start` loads `.env.production` (production database): use `node --env-file=.env node_modules/next/dist/bin/next start` to test a build locally (Completed)
