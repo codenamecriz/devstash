@@ -1,5 +1,6 @@
-import { FolderPlus, PanelLeft, Plus, Search } from "lucide-react";
+import { FolderPlus, PanelLeft, Search } from "lucide-react";
 
+import { CreateItemDialog } from "@/components/items/CreateItemDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
@@ -36,10 +37,7 @@ export function TopBar({ onToggleSidebar }: TopBarProps) {
             <FolderPlus />
             New Collection
           </Button>
-          <Button className="px-3">
-            <Plus />
-            New Item
-          </Button>
+          <CreateItemDialog />
         </div>
       </div>
     </header>

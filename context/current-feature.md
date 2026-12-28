@@ -1,18 +1,33 @@
-# Current Feature
+# Current Feature: Item Create
 
-<!-- Feature name and short description -->
+Add new items through a modal dialog opened from the "New Item" button in the top bar.
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- "New Item" button in the top bar opens a shadcn Dialog
+- Type selector with snippet, prompt, command, note and link
+- Fields shown depend on the selected type:
+  - All types: title (required), description, tags
+  - Snippet and command: content, language
+  - Prompt and note: content
+  - Link: URL (required)
+- `createItem` server action with Zod validation
+- `createItem` query function in `src/lib/db/items.ts`
+- On success: show a toast, close the dialog and refresh the page data
 
 ## Notes
 
-<!-- Any extra notes -->
+- Spec: `context/features/item-create-spec.md`
+- File and image types are not in the type selector
+- The "New Item" button already exists in `src/components/dashboard/TopBar.tsx` (display only); "New Collection" stays display only
+- Reuse from edit mode: field rules in `src/lib/validations/items.ts`, `parseTags`, the per-type field lists in `lib/constants/item-types.ts` and the `{ success, data, error }` action pattern
+- The item is created for the signed-in user
+- The spec marks only title and URL as required, so content can be blank
+- Unit tests for the server action, validation and query function
 
 ## History
 

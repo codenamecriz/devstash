@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Prisma } from "@/generated/prisma/client";
 import {
+  createItem,
   deleteItem,
   getItemDetail,
   getItemsByType,
@@ -12,20 +13,22 @@ import {
   updateItem,
 } from "@/lib/db/items";
 
-const { findFirst, findMany, count, update, deleteMany, findTypes } = vi.hoisted(() => ({
+const { create, findFirst, findMany, count, update, deleteMany, findType, findTypes } = vi.hoisted(() => ({
+  create: vi.fn(),
   findFirst: vi.fn(),
   findMany: vi.fn(),
   count: vi.fn(),
   update: vi.fn(),
   deleteMany: vi.fn(),
+  findType: vi.fn(),
   findTypes: vi.fn(),
 }));
 
 vi.mock("next/server", () => ({ connection: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
-    item: { findFirst, findMany, count, update, deleteMany },
-    itemType: { findMany: findTypes },
+    item: { create, findFirst, findMany, count, update, deleteMany },
+    itemType: { findFirstOrThrow: findType, findMany: findTypes },
   },
 }));
 
@@ -108,6 +111,57 @@ describe("getItemDetail", () => {
     findFirst.mockResolvedValue(null);
 
     expect(await getItemDetail("user-1", "missing")).toBeNull();
+  });
+});
+
+describe("createItem", () => {
+  it.each([
+    [{ type: "snippet", content: "code", language: "typescript" } as const, "TEXT"],
+    [{ type: "link", url: "https://nextjs.org" } as const, "URL"],
+  ])("creates the item for the user with its system type and tags: %j", async (data, contentType) => {
+    const { type, ...fields } = data;
+    findType.mockResolvedValue({ id: "type-1" });
+    create.mockResolvedValue({
+      id: "item-1",
+      title: "x",
+      itemType: { name: type, icon: "Icon" },
+      tags: [{ name: "react" }],
+      collections: [],
+    });
+
+    expect(await createItem("user-1", { ...data, title: "x", tags: ["react"] })).toEqual({
+      id: "item-1",
+      title: "x",
+      type: { name: type, icon: "Icon" },
+      tags: ["react"],
+      collections: [],
+    });
+    expect(findType).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ where: { name: type, isSystem: true } }),
+    );
+    expect(create).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        data: {
+          ...fields,
+          title: "x",
+          contentType,
+          userId: "user-1",
+          itemTypeId: "type-1",
+          tags: {
+            connectOrCreate: [{ where: { name: "react" }, create: { name: "react" } }],
+          },
+        },
+      }),
+    );
+  });
+
+  it("does not create an item when the system type is missing", async () => {
+    findType.mockRejectedValue(new Error("no type"));
+
+    await expect(
+      createItem("user-1", { type: "note", title: "x", tags: [] }),
+    ).rejects.toThrow("no type");
+    expect(create).not.toHaveBeenCalled();
   });
 });
 

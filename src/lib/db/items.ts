@@ -1,8 +1,8 @@
 import { connection } from "next/server";
 
 import { prisma } from "@/lib/prisma";
-import { SYSTEM_ITEM_TYPE_ORDER } from "@/lib/constants/item-types";
-import type { UpdateItemData } from "@/lib/validations/items";
+import { SYSTEM_ITEM_TYPE_ORDER, URL_ITEM_TYPES } from "@/lib/constants/item-types";
+import type { CreateItemData, UpdateItemData } from "@/lib/validations/items";
 import { Prisma } from "@/generated/prisma/client";
 
 const RECENT_ITEMS_LIMIT = 10;
@@ -126,6 +126,28 @@ export async function getItemDetail(userId: string, id: string): Promise<ItemDet
   return item && toDetail(item);
 }
 
+export async function createItem(
+  userId: string,
+  { type, tags, ...fields }: CreateItemData,
+): Promise<ItemDetail> {
+  const itemType = await prisma.itemType.findFirstOrThrow({
+    where: { name: type, isSystem: true },
+    select: { id: true },
+  });
+
+  const item = await prisma.item.create({
+    data: {
+      ...fields,
+      contentType: URL_ITEM_TYPES.includes(type) ? "URL" : "TEXT",
+      userId,
+      itemTypeId: itemType.id,
+      tags: { connectOrCreate: toTagConnections(tags) },
+    },
+    select: itemDetailSelect,
+  });
+  return toDetail(item);
+}
+
 // Replaces the item's tags; undefined fields stay unchanged.
 // Null when the user has no item with this id.
 export async function updateItem(
@@ -140,7 +162,7 @@ export async function updateItem(
         ...fields,
         tags: {
           set: [],
-          connectOrCreate: tags.map((name) => ({ where: { name }, create: { name } })),
+          connectOrCreate: toTagConnections(tags),
         },
       },
       select: itemDetailSelect,
@@ -157,6 +179,10 @@ export async function updateItem(
 export async function deleteItem(userId: string, id: string): Promise<boolean> {
   const { count } = await prisma.item.deleteMany({ where: { id, userId } });
   return count > 0;
+}
+
+function toTagConnections(tags: string[]) {
+  return tags.map((name) => ({ where: { name }, create: { name } }));
 }
 
 function isNotFoundError(error: unknown) {

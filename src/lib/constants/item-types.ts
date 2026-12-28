@@ -33,7 +33,16 @@ export const SYSTEM_ITEM_TYPE_ORDER = [
 // System types that require a Pro plan (names as stored in the database)
 export const PRO_ITEM_TYPES = ["file", "image"];
 
-// System types whose content, language or URL can be edited in the item drawer
+// Types offered in the New Item dialog; file and image need uploads, which don't exist yet
+export const CREATABLE_ITEM_TYPES = [
+  { name: "snippet", icon: "Code" },
+  { name: "prompt", icon: "Sparkles" },
+  { name: "command", icon: "Terminal" },
+  { name: "note", icon: "StickyNote" },
+  { name: "link", icon: "Link" },
+] as const;
+
+// System types that have content, a language or a URL in the item forms
 export const CONTENT_ITEM_TYPES = ["snippet", "prompt", "command", "note"];
 export const LANGUAGE_ITEM_TYPES = ["snippet", "command"];
 export const URL_ITEM_TYPES = ["link"];
