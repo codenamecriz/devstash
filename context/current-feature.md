@@ -1,33 +1,18 @@
-# Current Feature: Item Drawer Edit Mode
+# Current Feature
 
-The Edit button in the item drawer switches the same drawer from view mode to an inline edit mode.
+<!-- Feature name and short description -->
 
 ## Status
 
-In Progress
+<!-- Not Started | In Progress | Completed -->
 
 ## Goals
 
-- Edit button (pencil) switches the open drawer into edit mode; the action bar is replaced with Save and Cancel
-- Cancel discards changes and returns to view mode
-- Save persists through a server action, returns to view mode, refreshes the drawer data and calls `router.refresh()` so the card list updates
-- Toast on save success or error
-- Editable for all types: title (text, required), description (textarea, optional), tags (comma-separated input, converted to an array on save)
-- Editable by type: content (textarea) for snippet, prompt, command and note; language (text) for snippet and command; URL (text) for link
-- Display only in edit mode: item type, collections, created/updated dates
-- `updateItem(itemId, data)` server action in `src/actions/items.ts`: validates with Zod, gets the session via `auth()`, checks ownership, calls the query function, returns `{ success, data, error }`
-- `updateItem` query in `src/lib/db/items.ts`: disconnects all existing tags, connects or creates the new ones, returns the updated `ItemDetail` (no second fetch)
-- Zod schema: `title` trimmed and non-empty; `description`, `content` and `language` string or null, optional; `url` valid URL or null, optional; `tags` array of trimmed non-empty strings; Zod errors returned in `{ success: false, error }` for the client to display
-- Unit tests for the new server action and query function
+<!-- Goals and requirements -->
 
 ## Notes
 
-- Spec: `context/features/item-drawer-edit-spec.md`
-- No form library: controlled inputs with local state
-- Save is disabled while the title is empty (UX guard only; the server-side Zod check is the source of truth)
-- Content stays a plain textarea; a code editor comes later
-- Collections will be managed separately
-- To settle at start: the drawer still shows the demo user's items to any signed-in user, but the ownership check uses the session user, so only the demo user could save edits
+<!-- Any extra notes -->
 
 ## History
 
@@ -56,3 +41,4 @@ In Progress
 - **Items List View** — `/items/[type]` page (`app/(dashboard)/items/[type]/page.tsx`) listing items of one type, newest first (`getItemsByType` in `src/lib/db/items.ts`, no limit yet); the 7 type routes are prerendered with `generateStaticParams`, and `params` is read inside `<Suspense>` so navigation between types stays instant; `ItemsGrid` (skeleton, "No notes yet." style empty message) and `ItemCard` in `src/components/items/`; two columns from `md` up once the content area is wide enough (container query, so one column from 768px to about 880px with the sidebar open); type icon, pin/favorite markers, tags and date shared with the dashboard's `ItemRow` through `ItemParts.tsx`; `/items/:path*` added to the proxy matcher, and the proxy rewrites unknown type slugs (`getItemTypeName` in `lib/constants/item-types.ts`) to an unmatched path for a real 404 status, since the streamed page's `notFound()` is too late to set it (the 404 page shows without the sidebar); all types, counts, columns and 404s tested in the browser on the dev server and a production build; tags and favorite stars on cards untested (no demo items have them). Still reads demo user data (Completed)
 - **Vitest Setup** — Vitest 5 for unit tests of server actions and utilities only (`vitest.config.mts`: node environment, `src/{actions,lib}/**/*.test.ts`, `@/*` alias from tsconfig, `mockReset` and `unstubEnvs`); `npm run test` (single run) and `npm run test:watch` start through `scripts/vitest.mjs`, which uppercases the Windows drive letter because Vitest fails with "failed to find the runner" from a `c:` path (so `npx vitest` can still fail there); `@types/node` moved from 20 to 24 (Vitest 5 peer requirement); 32 starter tests for the profile actions, rate limiting and safe callback URLs, with auth, account and Upstash modules mocked; workflow, testing standards, `CLAUDE.md` and the `/feature` skill docs updated (Completed)
 - **Item Drawer** — Clicking an item on the dashboard or `/items/[type]` opens a right-side drawer (shadcn Sheet, full width on mobile) with the item's details; `ItemDrawerProvider` (client, in the `(dashboard)` layout) holds the open item and closes the drawer on browser back/forward, and `ItemDrawerTrigger` turns the card title into a button whose `::after` covers the whole card, so `ItemCard` and `ItemRow` stay server components; title, type, description, pin and favorite show right away from the card data while `useItemDetail` (`src/hooks/`) fetches `GET /api/items/[id]` (401 signed out, 404 unknown item, 500 on errors; response types in `src/types/items.ts`) with a skeleton and an inline error message; `getItemDetail` in `src/lib/db/items.ts` adds content, URL, file name, language, collections and updated date; action bar with Favorite, Pin, Copy and Edit on the left and Delete on the right, only Copy (content or URL, with a toast) works so far; content is plain text, no code editor or highlighting yet; 3 unit tests for `getItemDetail`; loading, copy, close, back button, failed request and mobile layout tested in the browser; tags, active favorite star and file names in the drawer untested (no demo items have them). Still reads demo user data, for any signed-in user (Completed)
+- **Item Drawer Edit Mode** — The drawer's Edit button switches the open drawer to an inline form (`ItemDrawerEditForm` in `src/components/items/`, controlled inputs, no form library) with Save and Cancel in place of the action bar; title, description and tags for every type, content for snippet/prompt/command/note, language for snippet/command, URL for link (type lists in `lib/constants/item-types.ts`), while file name, collections and dates stay read-only (`ItemDrawerSections.tsx`, shared by both modes); `updateItem(itemId, data)` in `src/actions/items.ts` checks the session, validates with `updateItemSchema` (`src/lib/validations/items.ts`: blank optional text becomes null, missing fields stay unchanged, only http/https URLs, duplicate tags dropped) and returns `{ success, data, error }` with the Zod messages joined; `updateItem` in `src/lib/db/items.ts` updates by item and user id in one query (null when not found or not owned), replaces the tags (`set: []` + `connectOrCreate`) and returns the `ItemDetail`, which the drawer shows without a second fetch, followed by a toast and `router.refresh()`; `parseTags` in `src/lib/tags.ts`; shadcn Textarea added; 22 new unit tests; save, tag replacement, cancel, blank title, invalid URL, fields per type and mobile layout tested in the browser; notes, files and images untested there. Closing the drawer (Escape, outside click, back) discards unsaved edits without a warning. Items are still read from the demo user but saved as the signed-in user, so other accounts get "This item could not be found." on save (Completed)
