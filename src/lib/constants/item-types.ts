@@ -33,6 +33,11 @@ export const SYSTEM_ITEM_TYPE_ORDER = [
 // System types that require a Pro plan (names as stored in the database)
 export const PRO_ITEM_TYPES = ["file", "image"];
 
+// System types whose content, language or URL can be edited in the item drawer
+export const CONTENT_ITEM_TYPES = ["snippet", "prompt", "command", "note"];
+export const LANGUAGE_ITEM_TYPES = ["snippet", "command"];
+export const URL_ITEM_TYPES = ["link"];
+
 // System type names are singular in the database ("snippet"); slugs are plural ("snippets")
 export function getItemTypeSlug(typeName: string): string {
   return `${typeName.toLowerCase()}s`;

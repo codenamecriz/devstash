@@ -2,6 +2,8 @@ import { connection } from "next/server";
 
 import { prisma } from "@/lib/prisma";
 import { SYSTEM_ITEM_TYPE_ORDER } from "@/lib/constants/item-types";
+import type { UpdateItemData } from "@/lib/validations/items";
+import { Prisma } from "@/generated/prisma/client";
 
 // Stand-in for the signed-in user until authentication is implemented
 const DEMO_USER_EMAIL = "demo@devstash.io";
@@ -54,6 +56,21 @@ const itemSummarySelect = {
   tags: { select: { name: true }, orderBy: { name: "asc" } },
 } as const;
 
+const itemDetailSelect = {
+  ...itemSummarySelect,
+  content: true,
+  url: true,
+  fileName: true,
+  language: true,
+  updatedAt: true,
+  collections: {
+    select: { collection: { select: { id: true, name: true } } },
+    orderBy: { collection: { name: "asc" } },
+  },
+} as const;
+
+type ItemDetailRecord = Prisma.ItemGetPayload<{ select: typeof itemDetailSelect }>;
+
 type ItemRecord = Awaited<ReturnType<typeof findItems>>[number];
 
 function findItems(args: { where: object; take?: number }) {
@@ -67,6 +84,15 @@ function findItems(args: { where: object; take?: number }) {
 
 function toSummary({ itemType, tags, ...item }: ItemRecord): ItemSummary {
   return { ...item, type: itemType, tags: tags.map((t) => t.name) };
+}
+
+function toDetail({ itemType, tags, collections, ...item }: ItemDetailRecord): ItemDetail {
+  return {
+    ...item,
+    type: itemType,
+    tags: tags.map((t) => t.name),
+    collections: collections.map((c) => c.collection),
+  };
 }
 
 export async function getPinnedItems(limit = PINNED_ITEMS_LIMIT): Promise<ItemSummary[]> {
@@ -93,28 +119,39 @@ export async function getItemDetail(id: string): Promise<ItemDetail | null> {
 
   const item = await prisma.item.findFirst({
     where: { id, ...userFilter },
-    select: {
-      ...itemSummarySelect,
-      content: true,
-      url: true,
-      fileName: true,
-      language: true,
-      updatedAt: true,
-      collections: {
-        select: { collection: { select: { id: true, name: true } } },
-        orderBy: { collection: { name: "asc" } },
-      },
-    },
+    select: itemDetailSelect,
   });
-  if (!item) return null;
+  return item && toDetail(item);
+}
 
-  const { itemType, tags, collections, ...fields } = item;
-  return {
-    ...fields,
-    type: itemType,
-    tags: tags.map((t) => t.name),
-    collections: collections.map((c) => c.collection),
-  };
+// Replaces the item's tags; undefined fields stay unchanged.
+// Null when the user has no item with this id.
+export async function updateItem(
+  userId: string,
+  id: string,
+  { tags, ...fields }: UpdateItemData,
+): Promise<ItemDetail | null> {
+  try {
+    const item = await prisma.item.update({
+      where: { id, userId },
+      data: {
+        ...fields,
+        tags: {
+          set: [],
+          connectOrCreate: tags.map((name) => ({ where: { name }, create: { name } })),
+        },
+      },
+      select: itemDetailSelect,
+    });
+    return toDetail(item);
+  } catch (error) {
+    if (isNotFoundError(error)) return null;
+    throw error;
+  }
+}
+
+function isNotFoundError(error: unknown) {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025";
 }
 
 // System item types with the number of the user's items of each type, in display order

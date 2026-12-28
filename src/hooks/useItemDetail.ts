@@ -7,9 +7,14 @@ interface ItemDetailState {
   error?: string;
 }
 
+interface UseItemDetailResult extends ItemDetailState {
+  // Replaces the loaded detail, e.g. with the result of a save
+  setDetail: (detail: ItemDetailJson) => void;
+}
+
 // Fetches the item on mount; both fields are undefined while loading.
 // Give the component a key per item so the state never carries over to another one.
-export function useItemDetail(id: string): ItemDetailState {
+export function useItemDetail(id: string): UseItemDetailResult {
   const [state, setState] = useState<ItemDetailState>({});
 
   useEffect(() => {
@@ -33,5 +38,5 @@ export function useItemDetail(id: string): ItemDetailState {
     return () => controller.abort();
   }, [id]);
 
-  return state;
+  return { ...state, setDetail: (detail) => setState({ detail }) };
 }
