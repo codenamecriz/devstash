@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Prisma } from "@/generated/prisma/client";
 import {
+  deleteItem,
   getItemDetail,
   getItemsByType,
   getItemStats,
@@ -11,18 +12,19 @@ import {
   updateItem,
 } from "@/lib/db/items";
 
-const { findFirst, findMany, count, update, findTypes } = vi.hoisted(() => ({
+const { findFirst, findMany, count, update, deleteMany, findTypes } = vi.hoisted(() => ({
   findFirst: vi.fn(),
   findMany: vi.fn(),
   count: vi.fn(),
   update: vi.fn(),
+  deleteMany: vi.fn(),
   findTypes: vi.fn(),
 }));
 
 vi.mock("next/server", () => ({ connection: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
-    item: { findFirst, findMany, count, update },
+    item: { findFirst, findMany, count, update, deleteMany },
     itemType: { findMany: findTypes },
   },
 }));
@@ -154,5 +156,19 @@ describe("updateItem", () => {
     await expect(updateItem("user-1", "item-1", { title: "x", tags: [] })).rejects.toThrow(
       "db down",
     );
+  });
+});
+
+describe("deleteItem", () => {
+  it.each([
+    ["true when the user's item was deleted", 1, true],
+    ["false when the user has no such item", 0, false],
+  ])("returns %s", async (_name, count, expected) => {
+    deleteMany.mockResolvedValue({ count });
+
+    expect(await deleteItem("user-1", "item-1")).toBe(expected);
+    expect(deleteMany).toHaveBeenCalledExactlyOnceWith({
+      where: { id: "item-1", userId: "user-1" },
+    });
   });
 });

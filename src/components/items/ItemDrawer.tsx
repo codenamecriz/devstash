@@ -15,8 +15,13 @@ import { ItemTags, ItemTypeIcon } from "@/components/items/ItemParts";
 import { Badge } from "@/components/ui/badge";
 import { SheetTitle } from "@/components/ui/sheet";
 
+interface ItemDrawerProps {
+  item: ItemSummary;
+  onDeleted: () => void;
+}
+
 // The card's data shows right away; the rest fills in once the detail has loaded
-export function ItemDrawer({ item }: { item: ItemSummary }) {
+export function ItemDrawer({ item, onDeleted }: ItemDrawerProps) {
   const { detail, error, setDetail } = useItemDetail(item.id);
   const [isEditing, setIsEditing] = useState(false);
   const { title, description, type, isFavorite, isPinned } = detail ?? item;
@@ -48,10 +53,13 @@ export function ItemDrawer({ item }: { item: ItemSummary }) {
       ) : (
         <>
           <ItemDrawerActions
+            itemId={item.id}
+            title={title}
             isFavorite={isFavorite}
             isPinned={isPinned}
             copyText={detail && (detail.content ?? detail.url)}
             onEdit={detail && (() => setIsEditing(true))}
+            onDeleted={onDeleted}
           />
 
           <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">

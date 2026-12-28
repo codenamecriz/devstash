@@ -43,7 +43,7 @@ export function ItemDrawerProvider({ children }: { children: React.ReactNode }) 
           side="right"
           className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-xl"
         >
-          {item && <ItemDrawer key={item.id} item={item} />}
+          {item && <ItemDrawer key={item.id} item={item} onDeleted={() => setOpen(false)} />}
         </SheetContent>
       </Sheet>
     </ItemDrawerContext>
