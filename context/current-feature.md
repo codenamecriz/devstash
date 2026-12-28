@@ -1,30 +1,18 @@
-# Current Feature: Item Drawer
+# Current Feature
 
-Right-side slide-in drawer that opens when clicking an item card. This is the item detail view; there is no separate item page.
+<!-- Feature name and short description -->
 
 ## Status
 
-In Progress
+<!-- Not Started | In Progress | Completed -->
 
 ## Goals
 
-- Drawer built on the shadcn Sheet component, opening from the right
-- Clicking an item opens the drawer with that item's full data, on both the dashboard and the items list pages
-- Client wrapper component manages the drawer state, since the pages are server components
-- Action bar laid out as in the screenshot: Favorite (star, yellow when active), Pin, Copy, Edit (pencil), Delete (trash, right-aligned)
-- Full item detail (content, collections, language, etc.) fetched on click from `GET /api/items/[id]`, with no page navigation
-- Query function in `src/lib/db/items.ts`, called by the API route after an auth check
-- Skeleton/loading state while the detail is fetching
-- Card data (title, description, tags, etc.) still fetched by the server components as before
+<!-- Goals and requirements -->
 
 ## Notes
 
-- Spec: `context/features/item-drawer-spec.md`
-- Visual reference: `context/screenshots/dashboard-ui-drawer.png` (header with type icon, title, type and language badges; action bar; then Description, Content, Tags, Collections and Details with created/updated dates)
-- Display only for now: the code editor and item-specific extras come later
-- The dashboard uses `ItemRow` and the items list uses `ItemCard`, so both need to open the drawer
-- The API route requires a session but looks up the demo user's items, like the pages do; both switch to the signed-in user together later
-- Only Copy works for now; Favorite, Pin, Edit and Delete are display only
+<!-- Any extra notes -->
 
 ## History
 
@@ -52,3 +40,4 @@ In Progress
 - **Rate Limiting for Auth** — `@upstash/ratelimit` + `@upstash/redis`; `src/lib/rate-limit.ts` holds the sliding window limits (`RATE_LIMITS`), `checkRateLimit` returning `{ success, remaining, reset }` (fails open when `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` are missing or Upstash errors, 2s timeout; identifiers SHA-256 hashed before going to Redis), `getClientIp` (first `x-forwarded-for` entry, then `x-real-ip`), `getRateLimitKey`, `getRateLimitMessage` and `rateLimitResponse` (429 + `Retry-After`); login 5/15m keyed by IP + email is checked in the credentials `authorize` before the user lookup (NextAuth's server-action `signIn` forwards request headers there, so the sign-in form and direct `/api/auth/callback/credentials` posts share one counter) and throws `RateLimitedError` (`rate_limited` code, `retryAfterSeconds`); `POST /api/auth/register` 3/1h by IP returns 429; forgot password 3/1h (IP), reset password 5/15m (IP) and resend verification 3/15m (IP + email) are checked in the server actions after Zod validation via `getRateLimitError()`; action states carry `rateLimitError`, shown as a toast by `useRateLimitToast` (`src/hooks/`), and the register form toasts on 429; shadcn Sonner added in the root layout (fixed to dark, `next-themes` removed); spec's API paths for login/forgot/reset/resend map to the existing server actions; Upstash's `reset` is the end of the current fixed window, so "try again in X minutes" can understate the wait; IP-only limits rely on the host overwriting `x-forwarded-for` (Vercel does). Also fixed password fields clearing after a failed attempt in Firefox: sign-in, reset password and change password forms submit through `useSubmitWithoutReset` (`onSubmit` + `startTransition`, `action` kept for no-JS), so React's form reset never runs. All five limits, fail open, 429/`Retry-After` and the toast tested (Chromium and Firefox) (Completed)
 - **Items List View** — `/items/[type]` page (`app/(dashboard)/items/[type]/page.tsx`) listing items of one type, newest first (`getItemsByType` in `src/lib/db/items.ts`, no limit yet); the 7 type routes are prerendered with `generateStaticParams`, and `params` is read inside `<Suspense>` so navigation between types stays instant; `ItemsGrid` (skeleton, "No notes yet." style empty message) and `ItemCard` in `src/components/items/`; two columns from `md` up once the content area is wide enough (container query, so one column from 768px to about 880px with the sidebar open); type icon, pin/favorite markers, tags and date shared with the dashboard's `ItemRow` through `ItemParts.tsx`; `/items/:path*` added to the proxy matcher, and the proxy rewrites unknown type slugs (`getItemTypeName` in `lib/constants/item-types.ts`) to an unmatched path for a real 404 status, since the streamed page's `notFound()` is too late to set it (the 404 page shows without the sidebar); all types, counts, columns and 404s tested in the browser on the dev server and a production build; tags and favorite stars on cards untested (no demo items have them). Still reads demo user data (Completed)
 - **Vitest Setup** — Vitest 5 for unit tests of server actions and utilities only (`vitest.config.mts`: node environment, `src/{actions,lib}/**/*.test.ts`, `@/*` alias from tsconfig, `mockReset` and `unstubEnvs`); `npm run test` (single run) and `npm run test:watch` start through `scripts/vitest.mjs`, which uppercases the Windows drive letter because Vitest fails with "failed to find the runner" from a `c:` path (so `npx vitest` can still fail there); `@types/node` moved from 20 to 24 (Vitest 5 peer requirement); 32 starter tests for the profile actions, rate limiting and safe callback URLs, with auth, account and Upstash modules mocked; workflow, testing standards, `CLAUDE.md` and the `/feature` skill docs updated (Completed)
+- **Item Drawer** — Clicking an item on the dashboard or `/items/[type]` opens a right-side drawer (shadcn Sheet, full width on mobile) with the item's details; `ItemDrawerProvider` (client, in the `(dashboard)` layout) holds the open item and closes the drawer on browser back/forward, and `ItemDrawerTrigger` turns the card title into a button whose `::after` covers the whole card, so `ItemCard` and `ItemRow` stay server components; title, type, description, pin and favorite show right away from the card data while `useItemDetail` (`src/hooks/`) fetches `GET /api/items/[id]` (401 signed out, 404 unknown item, 500 on errors; response types in `src/types/items.ts`) with a skeleton and an inline error message; `getItemDetail` in `src/lib/db/items.ts` adds content, URL, file name, language, collections and updated date; action bar with Favorite, Pin, Copy and Edit on the left and Delete on the right, only Copy (content or URL, with a toast) works so far; content is plain text, no code editor or highlighting yet; 3 unit tests for `getItemDetail`; loading, copy, close, back button, failed request and mobile layout tested in the browser; tags, active favorite star and file names in the drawer untested (no demo items have them). Still reads demo user data, for any signed-in user (Completed)
