@@ -11,10 +11,17 @@ interface ItemDrawerActionsProps {
   isPinned: boolean;
   // Undefined while loading, null when the item has nothing to copy
   copyText?: string | null;
+  // Undefined while the item is still loading
+  onEdit?: () => void;
 }
 
-// Favorite, Pin, Edit and Delete are display only for now
-export function ItemDrawerActions({ isFavorite, isPinned, copyText }: ItemDrawerActionsProps) {
+// Favorite, Pin and Delete are display only for now
+export function ItemDrawerActions({
+  isFavorite,
+  isPinned,
+  copyText,
+  onEdit,
+}: ItemDrawerActionsProps) {
   async function handleCopy() {
     if (!copyText) return;
     try {
@@ -39,7 +46,7 @@ export function ItemDrawerActions({ isFavorite, isPinned, copyText }: ItemDrawer
         <Copy />
         Copy
       </Button>
-      <Button variant="ghost">
+      <Button variant="ghost" onClick={onEdit} disabled={!onEdit}>
         <Pencil />
         Edit
       </Button>

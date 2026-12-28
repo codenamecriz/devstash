@@ -1,18 +1,33 @@
-# Current Feature
+# Current Feature: Item Drawer Edit Mode
 
-<!-- Feature name and short description -->
+The Edit button in the item drawer switches the same drawer from view mode to an inline edit mode.
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- Edit button (pencil) switches the open drawer into edit mode; the action bar is replaced with Save and Cancel
+- Cancel discards changes and returns to view mode
+- Save persists through a server action, returns to view mode, refreshes the drawer data and calls `router.refresh()` so the card list updates
+- Toast on save success or error
+- Editable for all types: title (text, required), description (textarea, optional), tags (comma-separated input, converted to an array on save)
+- Editable by type: content (textarea) for snippet, prompt, command and note; language (text) for snippet and command; URL (text) for link
+- Display only in edit mode: item type, collections, created/updated dates
+- `updateItem(itemId, data)` server action in `src/actions/items.ts`: validates with Zod, gets the session via `auth()`, checks ownership, calls the query function, returns `{ success, data, error }`
+- `updateItem` query in `src/lib/db/items.ts`: disconnects all existing tags, connects or creates the new ones, returns the updated `ItemDetail` (no second fetch)
+- Zod schema: `title` trimmed and non-empty; `description`, `content` and `language` string or null, optional; `url` valid URL or null, optional; `tags` array of trimmed non-empty strings; Zod errors returned in `{ success: false, error }` for the client to display
+- Unit tests for the new server action and query function
 
 ## Notes
 
-<!-- Any extra notes -->
+- Spec: `context/features/item-drawer-edit-spec.md`
+- No form library: controlled inputs with local state
+- Save is disabled while the title is empty (UX guard only; the server-side Zod check is the source of truth)
+- Content stays a plain textarea; a code editor comes later
+- Collections will be managed separately
+- To settle at start: the drawer still shows the demo user's items to any signed-in user, but the ownership check uses the session user, so only the demo user could save edits
 
 ## History
 
