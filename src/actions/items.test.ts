@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { deleteItem, updateItem } from "@/actions/items";
+import { createItem, deleteItem, updateItem } from "@/actions/items";
 import {
+  createItem as createItemQuery,
   deleteItem as deleteItemQuery,
   updateItem as updateItemQuery,
   type ItemDetail,
@@ -10,13 +11,88 @@ import {
 const { auth } = vi.hoisted(() => ({ auth: vi.fn() }));
 
 vi.mock("@/auth", () => ({ auth }));
-vi.mock("@/lib/db/items", () => ({ deleteItem: vi.fn(), updateItem: vi.fn() }));
+vi.mock("@/lib/db/items", () => ({
+  createItem: vi.fn(),
+  deleteItem: vi.fn(),
+  updateItem: vi.fn(),
+}));
 
 const item = { id: "item-1", title: "useAuth" } as ItemDetail;
 
 beforeEach(() => {
   auth.mockResolvedValue({ user: { id: "user-1" } });
   vi.mocked(updateItemQuery).mockResolvedValue(item);
+});
+
+describe("createItem", () => {
+  // The dialog sends every field, whatever the type
+  const form = {
+    title: " My item ",
+    description: " ",
+    content: "  code\n",
+    language: " bash ",
+    url: " https://nextjs.org ",
+    tags: ["react", " react "],
+  };
+  const common = { title: "My item", description: null, tags: ["react"] };
+
+  beforeEach(() => {
+    vi.mocked(createItemQuery).mockResolvedValue(item);
+  });
+
+  it.each([
+    ["snippet", { content: "  code\n", language: "bash" }],
+    ["command", { content: "  code\n", language: "bash" }],
+    ["prompt", { content: "  code\n" }],
+    ["note", { content: "  code\n" }],
+    ["link", { url: "https://nextjs.org" }],
+  ] as const)("saves only the fields of a %s", async (type, fields) => {
+    expect(await createItem({ type, ...form })).toEqual({ success: true, data: item });
+    expect(createItemQuery).toHaveBeenCalledExactlyOnceWith("user-1", {
+      type,
+      ...common,
+      ...fields,
+    });
+  });
+
+  it("rejects signed-out users", async () => {
+    auth.mockResolvedValue(null);
+
+    expect(await createItem({ type: "note", ...form })).toEqual({
+      success: false,
+      error: expect.stringContaining("session has ended"),
+    });
+    expect(createItemQuery).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a blank title", { type: "note", title: " ", tags: [] }, "Title is required"],
+    ["a link without a URL", { type: "link", title: "x", tags: [] }, "URL is required"],
+    ["a link with a blank URL", { type: "link", title: "x", url: " ", tags: [] }, "URL is required"],
+    [
+      "a javascript: URL",
+      { type: "link", title: "x", url: "javascript:alert(1)", tags: [] },
+      "Enter a valid URL starting with http:// or https://",
+    ],
+    ["a file", { type: "file", title: "x", tags: [] }, "Choose an item type"],
+    ["a missing type", { title: "x", tags: [] }, "Choose an item type"],
+  ])("rejects %s", async (_name, data, error) => {
+    expect(await createItem(data as Parameters<typeof createItem>[0])).toEqual({
+      success: false,
+      error,
+    });
+    expect(createItemQuery).not.toHaveBeenCalled();
+  });
+
+  it("hides internal errors from the user", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(createItemQuery).mockRejectedValue(new Error("db down"));
+
+    expect(await createItem({ type: "note", ...form })).toEqual({
+      success: false,
+      error: "Something went wrong. Please try again.",
+    });
+  });
 });
 
 describe("updateItem", () => {

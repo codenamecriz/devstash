@@ -1,12 +1,25 @@
 "use server";
 
+import type { ZodError } from "zod";
+
 import { auth } from "@/auth";
 import {
+  createItem as createItemQuery,
   deleteItem as deleteItemQuery,
   updateItem as updateItemQuery,
   type ItemDetail,
 } from "@/lib/db/items";
-import { itemIdSchema, updateItemSchema, type UpdateItemInput } from "@/lib/validations/items";
+import {
+  createItemSchema,
+  itemIdSchema,
+  updateItemSchema,
+  type CreateItemInput,
+  type UpdateItemInput,
+} from "@/lib/validations/items";
+
+export type CreateItemResult =
+  | { success: true; data: ItemDetail; error?: never }
+  | { success: false; data?: never; error: string };
 
 export type UpdateItemResult =
   | { success: true; data: ItemDetail; error?: never }
@@ -20,6 +33,21 @@ const SIGNED_OUT_ERROR = "Your session has ended. Sign in again to continue.";
 const NOT_FOUND_ERROR = "This item could not be found.";
 const GENERIC_ERROR = "Something went wrong. Please try again.";
 
+export async function createItem(data: CreateItemInput): Promise<CreateItemResult> {
+  const session = await auth();
+  if (!session?.user?.id) return { success: false, error: SIGNED_OUT_ERROR };
+
+  const parsed = createItemSchema.safeParse(data);
+  if (!parsed.success) return { success: false, error: joinMessages(parsed.error) };
+
+  try {
+    return { success: true, data: await createItemQuery(session.user.id, parsed.data) };
+  } catch (error) {
+    console.error("Failed to create item:", error);
+    return { success: false, error: GENERIC_ERROR };
+  }
+}
+
 export async function updateItem(itemId: string, data: UpdateItemInput): Promise<UpdateItemResult> {
   const session = await auth();
   if (!session?.user?.id) return { success: false, error: SIGNED_OUT_ERROR };
@@ -28,10 +56,7 @@ export async function updateItem(itemId: string, data: UpdateItemInput): Promise
   if (!parsedId.success) return { success: false, error: NOT_FOUND_ERROR };
 
   const parsed = updateItemSchema.safeParse(data);
-  if (!parsed.success) {
-    const messages = new Set(parsed.error.issues.map((issue) => issue.message));
-    return { success: false, error: [...messages].join(". ") };
-  }
+  if (!parsed.success) return { success: false, error: joinMessages(parsed.error) };
 
   try {
     const item = await updateItemQuery(session.user.id, parsedId.data, parsed.data);
@@ -60,4 +85,9 @@ export async function deleteItem(itemId: string): Promise<DeleteItemResult> {
     console.error("Failed to delete item:", error);
     return { success: false, error: GENERIC_ERROR };
   }
+}
+
+function joinMessages(error: ZodError) {
+  const messages = new Set(error.issues.map((issue) => issue.message));
+  return [...messages].join(". ");
 }
