@@ -92,9 +92,10 @@ Example v4 configuration:
 ## Testing
 
 - Vitest for unit tests (server actions and utilities only, not components)
-- Test files live next to source files: `feature.test.ts`
-- Run tests: `npm run test` (single run) or `npm run test:watch` (watch mode)
-- Use `vi.mock()` for external dependencies (Prisma, Resend, etc.)
+- Test files live next to source files: `feature.test.ts` (only `src/actions` and `src/lib` are picked up, see `vitest.config.mts`)
+- Run tests: `npm run test` (single run) or `npm run test:watch` (watch mode); use the scripts rather than `npx vitest`, which can fail in VS Code terminals on Windows (see `scripts/vitest.mjs`)
+- Use `vi.mock()` for external dependencies (Prisma, Resend, etc.); tests never touch the real database or network
+- Mocks are reset before each test (`mockReset`), so set return values in the test or `beforeEach`
 - Use `vi.useFakeTimers()` for time-dependent logic
 
 ## Code Quality

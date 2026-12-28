@@ -244,7 +244,7 @@ This adds one content-specific step to `deleteItem`: if the item has a file, cle
 4. Edit, delete, favorite and pin
 5. File and image types with R2
 
-The validation schemas and actions are the parts to unit test. The coding standards call for Vitest, but it is not installed yet.
+The validation schemas and actions are the parts to unit test. Tests use Vitest and live next to the source files (see Testing in `context/coding-standards.md`).
 
 ## Open decisions
 
