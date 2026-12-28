@@ -1,18 +1,28 @@
-# Current Feature
+# Current Feature: Items List View
 
-<!-- Feature name and short description -->
+Dynamic items listing page at `/items/[type]` that displays type-filtered items.
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- Create dynamic route `/items/[type]` (e.g., `/items/snippets`, `/items/notes`)
+- Fetch and display items filtered by type
+- Responsive grid of `ItemCard` components
+- Two columns on medium screens and up
+- Each card has a left border colored by item type
+- Follow existing codebase patterns
 
 ## Notes
 
-<!-- Any extra notes -->
+- Spec: `context/features/item-list-view-spec.md`
+- The sidebar type links already point to `/items/[slug]` with plural slugs, while type names in the database are singular (`getItemTypeSlug` in `src/lib/constants/item-types.ts`)
+- Border colors per type already exist in `ITEM_TYPE_BORDER_COLORS`
+- `src/proxy.ts` only protects `/dashboard` and `/profile`; `/items` is not covered yet
+- `src/lib/db/items.ts` still reads the demo user's items, not the signed-in user's
+- Not covered by the spec: unknown type slugs and types with no items (e.g. files and images in the seed data)
 
 ## History
 
