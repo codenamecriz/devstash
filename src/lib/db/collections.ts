@@ -2,9 +2,6 @@ import { connection } from "next/server";
 
 import { prisma } from "@/lib/prisma";
 
-// Stand-in for the signed-in user until authentication is implemented
-const DEMO_USER_EMAIL = "demo@devstash.io";
-
 const RECENT_COLLECTIONS_LIMIT = 6;
 const SIDEBAR_RECENT_LIMIT = 5;
 const SIDEBAR_FAVORITES_LIMIT = 10;
@@ -36,36 +33,35 @@ export interface SidebarCollections {
   recent: CollectionSummary[];
 }
 
-const userFilter = { user: { email: DEMO_USER_EMAIL } };
-
 export async function getRecentCollections(
+  userId: string,
   limit = RECENT_COLLECTIONS_LIMIT
 ): Promise<CollectionSummary[]> {
   await connection();
-  return findCollectionSummaries({ where: {}, take: limit });
+  return findCollectionSummaries({ where: { userId }, take: limit });
 }
 
 // Favorites, plus the most recently updated non-favorites
 export async function getSidebarCollections(
+  userId: string,
   recentLimit = SIDEBAR_RECENT_LIMIT
 ): Promise<SidebarCollections> {
   await connection();
 
   const [favorites, recent] = await Promise.all([
-    findCollectionSummaries({ where: { isFavorite: true }, take: SIDEBAR_FAVORITES_LIMIT }),
-    findCollectionSummaries({ where: { isFavorite: false }, take: recentLimit }),
+    findCollectionSummaries({ where: { userId, isFavorite: true }, take: SIDEBAR_FAVORITES_LIMIT }),
+    findCollectionSummaries({ where: { userId, isFavorite: false }, take: recentLimit }),
   ]);
 
   return { favorites, recent };
 }
 
 async function findCollectionSummaries(args: {
-  where: object;
+  where: { userId: string; isFavorite?: boolean };
   take?: number;
 }): Promise<CollectionSummary[]> {
   const collections = await prisma.collection.findMany({
     ...args,
-    where: { ...userFilter, ...args.where },
     orderBy: { updatedAt: "desc" },
     select: {
       id: true,
@@ -87,12 +83,12 @@ async function findCollectionSummaries(args: {
   }));
 }
 
-export async function getCollectionStats(): Promise<CollectionStats> {
+export async function getCollectionStats(userId: string): Promise<CollectionStats> {
   await connection();
 
   const [total, favorites] = await Promise.all([
-    prisma.collection.count({ where: userFilter }),
-    prisma.collection.count({ where: { ...userFilter, isFavorite: true } }),
+    prisma.collection.count({ where: { userId } }),
+    prisma.collection.count({ where: { userId, isFavorite: true } }),
   ]);
 
   return { total, favorites };

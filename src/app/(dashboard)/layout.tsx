@@ -6,24 +6,22 @@ import { ItemDrawerProvider } from "@/components/items/ItemDrawerProvider";
 import { getSidebarCollections } from "@/lib/db/collections";
 import { getSystemItemTypes } from "@/lib/db/items";
 
-async function getSessionUser() {
-  const session = await auth();
-  if (!session?.user) return null;
-  const { name, email, image } = session.user;
-  return { name, email, image };
-}
-
 export default function DashboardLayout({
   children,
 }: LayoutProps<"/">) {
   // Request time only: Prisma calls crypto.getRandomValues(), which can't run during prerender
-  const requestReady = connection();
+  const user = connection()
+    .then(() => auth())
+    .then((session) => session?.user);
 
-  // Not awaited: the sidebar streams these in with use() inside Suspense
+  // Not awaited: the sidebar streams these in with use() inside Suspense.
+  // Empty without a session; the page itself redirects to sign-in.
   const sidebarData = {
-    itemTypes: requestReady.then(() => getSystemItemTypes()),
-    collections: requestReady.then(() => getSidebarCollections()),
-    user: requestReady.then(() => getSessionUser()),
+    itemTypes: user.then((u) => (u?.id ? getSystemItemTypes(u.id) : [])),
+    collections: user.then((u) =>
+      u?.id ? getSidebarCollections(u.id) : { favorites: [], recent: [] },
+    ),
+    user: user.then((u) => (u ? { name: u.name, email: u.email, image: u.image } : null)),
   };
 
   return (
