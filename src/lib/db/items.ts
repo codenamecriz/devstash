@@ -152,6 +152,13 @@ export async function updateItem(
   }
 }
 
+// False when the user has no item with this id. Collection links go with the item;
+// collections and tags stay.
+export async function deleteItem(userId: string, id: string): Promise<boolean> {
+  const { count } = await prisma.item.deleteMany({ where: { id, userId } });
+  return count > 0;
+}
+
 function isNotFoundError(error: unknown) {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025";
 }

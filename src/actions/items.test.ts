@@ -1,12 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { updateItem } from "@/actions/items";
-import { updateItem as updateItemQuery, type ItemDetail } from "@/lib/db/items";
+import { deleteItem, updateItem } from "@/actions/items";
+import {
+  deleteItem as deleteItemQuery,
+  updateItem as updateItemQuery,
+  type ItemDetail,
+} from "@/lib/db/items";
 
 const { auth } = vi.hoisted(() => ({ auth: vi.fn() }));
 
 vi.mock("@/auth", () => ({ auth }));
-vi.mock("@/lib/db/items", () => ({ updateItem: vi.fn() }));
+vi.mock("@/lib/db/items", () => ({ deleteItem: vi.fn(), updateItem: vi.fn() }));
 
 const item = { id: "item-1", title: "useAuth" } as ItemDetail;
 
@@ -111,6 +115,51 @@ describe("updateItem", () => {
     vi.mocked(updateItemQuery).mockRejectedValue(new Error("db down"));
 
     expect(await updateItem("item-1", { title: "x", tags: [] })).toEqual({
+      success: false,
+      error: "Something went wrong. Please try again.",
+    });
+  });
+});
+
+describe("deleteItem", () => {
+  it("deletes the item for the signed-in user", async () => {
+    vi.mocked(deleteItemQuery).mockResolvedValue(true);
+
+    expect(await deleteItem("item-1")).toEqual({ success: true, data: null });
+    expect(deleteItemQuery).toHaveBeenCalledExactlyOnceWith("user-1", "item-1");
+  });
+
+  it("rejects signed-out users", async () => {
+    auth.mockResolvedValue(null);
+
+    expect(await deleteItem("item-1")).toEqual({
+      success: false,
+      error: expect.stringContaining("session has ended"),
+    });
+    expect(deleteItemQuery).not.toHaveBeenCalled();
+  });
+
+  it("rejects an id that is not a string", async () => {
+    const id = { not: "" } as unknown as string;
+
+    expect(await deleteItem(id)).toMatchObject({ success: false });
+    expect(deleteItemQuery).not.toHaveBeenCalled();
+  });
+
+  it("reports an item the user does not own as not found", async () => {
+    vi.mocked(deleteItemQuery).mockResolvedValue(false);
+
+    expect(await deleteItem("item-2")).toEqual({
+      success: false,
+      error: "This item could not be found.",
+    });
+  });
+
+  it("hides internal errors from the user", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(deleteItemQuery).mockRejectedValue(new Error("db down"));
+
+    expect(await deleteItem("item-1")).toEqual({
       success: false,
       error: "Something went wrong. Please try again.",
     });

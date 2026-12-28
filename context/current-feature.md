@@ -1,4 +1,4 @@
-# Current Feature
+# Current Feature: Delete Item
 
 <!-- Feature name and short description -->
 
@@ -6,13 +6,29 @@
 
 <!-- Not Started | In Progress | Completed -->
 
+In Progress
+
 ## Goals
 
 <!-- Goals and requirements -->
 
+- The Delete button in the item drawer (currently display only) opens a shadcn AlertDialog that names the item and says deletion can't be undone.
+- Cancel or Escape closes only the dialog. The drawer stays open and nothing is deleted.
+- Confirming deletes the item. Both buttons are disabled and the confirm button shows "Deleting..." while it runs.
+- On success, the dialog and drawer close, a success toast ("Item deleted") shows, and the lists, stats and sidebar counts refresh.
+- On failure, an error toast shows, the item is kept, and the dialog stays open for a retry.
+- A `deleteItem(itemId)` server action in `src/actions/items.ts` checks the session, validates the ID with Zod and returns `{ success, data, error }`.
+- A `deleteItem(userId, itemId)` query in `src/lib/db/items.ts` deletes only the signed-in user's own item. A missing item and another user's item give the same "This item could not be found." error.
+- Unit tests cover the action and the query.
+
 ## Notes
 
 <!-- Any extra notes -->
+
+- **Reused code:** AlertDialog is already installed (used by `DeleteAccountDialog`), and so is the Sonner toast.
+- **Database:** This is a permanent delete with no undo or trash, and it needs no schema change. Collection links cascade and collections stay. Tags also stay, as they are shared between users.
+- **Placement:** Delete is only in the drawer's view mode, not on the cards or in edit mode.
+- **Out of scope:** Favorite and Pin stay display only. Removing stored files from R2 waits until uploads exist.
 
 ## History
 
