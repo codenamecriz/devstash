@@ -20,6 +20,15 @@ export interface ItemSummary {
   tags: string[];
 }
 
+export interface ItemDetail extends ItemSummary {
+  content: string | null;
+  url: string | null;
+  fileName: string | null;
+  language: string | null;
+  updatedAt: Date;
+  collections: { id: string; name: string }[];
+}
+
 export interface ItemStats {
   total: number;
   favorites: number;
@@ -76,6 +85,36 @@ export async function getItemsByType(typeName: string): Promise<ItemSummary[]> {
   await connection();
   const items = await findItems({ where: { itemType: { name: typeName, isSystem: true } } });
   return items.map(toSummary);
+}
+
+// Everything the item drawer shows; null when the user has no item with this id
+export async function getItemDetail(id: string): Promise<ItemDetail | null> {
+  await connection();
+
+  const item = await prisma.item.findFirst({
+    where: { id, ...userFilter },
+    select: {
+      ...itemSummarySelect,
+      content: true,
+      url: true,
+      fileName: true,
+      language: true,
+      updatedAt: true,
+      collections: {
+        select: { collection: { select: { id: true, name: true } } },
+        orderBy: { collection: { name: "asc" } },
+      },
+    },
+  });
+  if (!item) return null;
+
+  const { itemType, tags, collections, ...fields } = item;
+  return {
+    ...fields,
+    type: itemType,
+    tags: tags.map((t) => t.name),
+    collections: collections.map((c) => c.collection),
+  };
 }
 
 // System item types with the number of the user's items of each type, in display order

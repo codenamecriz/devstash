@@ -1,18 +1,30 @@
-# Current Feature
+# Current Feature: Item Drawer
 
-<!-- Feature name and short description -->
+Right-side slide-in drawer that opens when clicking an item card. This is the item detail view; there is no separate item page.
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- Drawer built on the shadcn Sheet component, opening from the right
+- Clicking an item opens the drawer with that item's full data, on both the dashboard and the items list pages
+- Client wrapper component manages the drawer state, since the pages are server components
+- Action bar laid out as in the screenshot: Favorite (star, yellow when active), Pin, Copy, Edit (pencil), Delete (trash, right-aligned)
+- Full item detail (content, collections, language, etc.) fetched on click from `GET /api/items/[id]`, with no page navigation
+- Query function in `src/lib/db/items.ts`, called by the API route after an auth check
+- Skeleton/loading state while the detail is fetching
+- Card data (title, description, tags, etc.) still fetched by the server components as before
 
 ## Notes
 
-<!-- Any extra notes -->
+- Spec: `context/features/item-drawer-spec.md`
+- Visual reference: `context/screenshots/dashboard-ui-drawer.png` (header with type icon, title, type and language badges; action bar; then Description, Content, Tags, Collections and Details with created/updated dates)
+- Display only for now: the code editor and item-specific extras come later
+- The dashboard uses `ItemRow` and the items list uses `ItemCard`, so both need to open the drawer
+- The API route requires a session but looks up the demo user's items, like the pages do; both switch to the signed-in user together later
+- Only Copy works for now; Favorite, Pin, Edit and Delete are display only
 
 ## History
 

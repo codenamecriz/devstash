@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
 import type { ItemSummary } from "@/lib/db/items";
 import { getItemTypeSlug, ITEM_TYPE_BORDER_COLORS } from "@/lib/constants/item-types";
+import { ItemDrawerTrigger } from "@/components/items/ItemDrawerTrigger";
 import { ItemDate, ItemMarkers, ItemTags, ItemTypeIcon } from "@/components/items/ItemParts";
 
 interface ItemCardProps {
@@ -11,13 +12,15 @@ export function ItemCard({ item }: ItemCardProps) {
   return (
     <article
       className={cn(
-        "flex min-w-0 flex-col rounded-xl border border-l-2 bg-card p-5 transition-colors duration-200 hover:bg-accent/40",
+        "relative flex min-w-0 flex-col rounded-xl border border-l-2 bg-card p-5 transition-colors duration-200 hover:bg-accent/40",
         ITEM_TYPE_BORDER_COLORS[getItemTypeSlug(item.type.name)]
       )}
     >
       <div className="flex items-center gap-3">
         <ItemTypeIcon type={item.type} className="size-9" />
-        <h2 className="min-w-0 flex-1 truncate font-medium">{item.title}</h2>
+        <h2 className="min-w-0 flex-1 font-medium">
+          <ItemDrawerTrigger item={item} />
+        </h2>
         <ItemMarkers isPinned={item.isPinned} isFavorite={item.isFavorite} />
       </div>
 
