@@ -1,18 +1,32 @@
-# Current Feature
+# Current Feature: Signed-In User's Items and Collections
 
-<!-- Feature name and short description -->
+The dashboard, sidebar, item lists and item drawer show the signed-in user's own data instead of the demo user's.
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- Dashboard stats, recent collections, pinned items and recent items show only the signed-in user's data
+- Sidebar type counts and collections show only the signed-in user's data
+- `/items/[type]` lists only the signed-in user's items
+- `GET /api/items/[id]` returns only the signed-in user's items, and 404 for anyone else's
+- Any account can save edits to its own items in the drawer
+- The queries in `src/lib/db/items.ts` and `src/lib/db/collections.ts` take a required `userId`, and the hardcoded demo email is removed from both
+- A page opened without a valid session redirects to `/sign-in`
+- New accounts see working empty states on the dashboard, sidebar and item lists
+- Unit tests check that the item and collection queries filter by the given user
 
 ## Notes
 
-<!-- Any extra notes -->
+- Follows the existing `getProfile(userId)` pattern: the caller reads the session and passes the ID in; a required `userId` means TypeScript flags any call that leaves it out
+- The session has to be read inside `<Suspense>`, after `connection()`, so the page shells stay prerendered
+- The system item types are shared by all users; only their counts are per user
+- No schema change or migration
+- The demo user and seed data stay, and still work when signed in as `demo@devstash.io`
+- Browser check with two accounts: the demo user and a new, empty one (delete the new account afterwards)
+- Out of scope: creating items or collections, and the `/collections` page
 
 ## History
 

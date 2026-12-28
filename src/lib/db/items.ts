@@ -5,9 +5,6 @@ import { SYSTEM_ITEM_TYPE_ORDER } from "@/lib/constants/item-types";
 import type { UpdateItemData } from "@/lib/validations/items";
 import { Prisma } from "@/generated/prisma/client";
 
-// Stand-in for the signed-in user until authentication is implemented
-const DEMO_USER_EMAIL = "demo@devstash.io";
-
 const RECENT_ITEMS_LIMIT = 10;
 const PINNED_ITEMS_LIMIT = 10;
 
@@ -43,8 +40,6 @@ export interface ItemTypeSummary {
   itemCount: number;
 }
 
-const userFilter = { user: { email: DEMO_USER_EMAIL } };
-
 const itemSummarySelect = {
   id: true,
   title: true,
@@ -73,10 +68,9 @@ type ItemDetailRecord = Prisma.ItemGetPayload<{ select: typeof itemDetailSelect 
 
 type ItemRecord = Awaited<ReturnType<typeof findItems>>[number];
 
-function findItems(args: { where: object; take?: number }) {
+function findItems(args: { where: Prisma.ItemWhereInput & { userId: string }; take?: number }) {
   return prisma.item.findMany({
     ...args,
-    where: { ...userFilter, ...args.where },
     orderBy: { createdAt: "desc" },
     select: itemSummarySelect,
   });
@@ -95,30 +89,38 @@ function toDetail({ itemType, tags, collections, ...item }: ItemDetailRecord): I
   };
 }
 
-export async function getPinnedItems(limit = PINNED_ITEMS_LIMIT): Promise<ItemSummary[]> {
+export async function getPinnedItems(
+  userId: string,
+  limit = PINNED_ITEMS_LIMIT,
+): Promise<ItemSummary[]> {
   await connection();
-  const items = await findItems({ where: { isPinned: true }, take: limit });
+  const items = await findItems({ where: { userId, isPinned: true }, take: limit });
   return items.map(toSummary);
 }
 
-export async function getRecentItems(limit = RECENT_ITEMS_LIMIT): Promise<ItemSummary[]> {
+export async function getRecentItems(
+  userId: string,
+  limit = RECENT_ITEMS_LIMIT,
+): Promise<ItemSummary[]> {
   await connection();
-  const items = await findItems({ where: {}, take: limit });
+  const items = await findItems({ where: { userId }, take: limit });
   return items.map(toSummary);
 }
 
-export async function getItemsByType(typeName: string): Promise<ItemSummary[]> {
+export async function getItemsByType(userId: string, typeName: string): Promise<ItemSummary[]> {
   await connection();
-  const items = await findItems({ where: { itemType: { name: typeName, isSystem: true } } });
+  const items = await findItems({
+    where: { userId, itemType: { name: typeName, isSystem: true } },
+  });
   return items.map(toSummary);
 }
 
 // Everything the item drawer shows; null when the user has no item with this id
-export async function getItemDetail(id: string): Promise<ItemDetail | null> {
+export async function getItemDetail(userId: string, id: string): Promise<ItemDetail | null> {
   await connection();
 
   const item = await prisma.item.findFirst({
-    where: { id, ...userFilter },
+    where: { id, userId },
     select: itemDetailSelect,
   });
   return item && toDetail(item);
@@ -155,7 +157,7 @@ function isNotFoundError(error: unknown) {
 }
 
 // System item types with the number of the user's items of each type, in display order
-export async function getSystemItemTypes(): Promise<ItemTypeSummary[]> {
+export async function getSystemItemTypes(userId: string): Promise<ItemTypeSummary[]> {
   await connection();
 
   const types = await prisma.itemType.findMany({
@@ -164,7 +166,7 @@ export async function getSystemItemTypes(): Promise<ItemTypeSummary[]> {
       id: true,
       name: true,
       icon: true,
-      _count: { select: { items: { where: userFilter } } },
+      _count: { select: { items: { where: { userId } } } },
     },
   });
 
@@ -178,12 +180,12 @@ function typeOrder(name: string): number {
   return index === -1 ? SYSTEM_ITEM_TYPE_ORDER.length : index;
 }
 
-export async function getItemStats(): Promise<ItemStats> {
+export async function getItemStats(userId: string): Promise<ItemStats> {
   await connection();
 
   const [total, favorites] = await Promise.all([
-    prisma.item.count({ where: userFilter }),
-    prisma.item.count({ where: { ...userFilter, isFavorite: true } }),
+    prisma.item.count({ where: { userId } }),
+    prisma.item.count({ where: { userId, isFavorite: true } }),
   ]);
 
   return { total, favorites };

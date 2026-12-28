@@ -1,12 +1,78 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Prisma } from "@/generated/prisma/client";
-import { getItemDetail, updateItem } from "@/lib/db/items";
+import {
+  getItemDetail,
+  getItemsByType,
+  getItemStats,
+  getPinnedItems,
+  getRecentItems,
+  getSystemItemTypes,
+  updateItem,
+} from "@/lib/db/items";
 
-const { findFirst, update } = vi.hoisted(() => ({ findFirst: vi.fn(), update: vi.fn() }));
+const { findFirst, findMany, count, update, findTypes } = vi.hoisted(() => ({
+  findFirst: vi.fn(),
+  findMany: vi.fn(),
+  count: vi.fn(),
+  update: vi.fn(),
+  findTypes: vi.fn(),
+}));
 
 vi.mock("next/server", () => ({ connection: vi.fn() }));
-vi.mock("@/lib/prisma", () => ({ prisma: { item: { findFirst, update } } }));
+vi.mock("@/lib/prisma", () => ({
+  prisma: {
+    item: { findFirst, findMany, count, update },
+    itemType: { findMany: findTypes },
+  },
+}));
+
+describe("list and count queries only read the given user's items", () => {
+  beforeEach(() => {
+    findMany.mockResolvedValue([]);
+  });
+
+  it.each([
+    ["getPinnedItems", () => getPinnedItems("user-1"), { isPinned: true }],
+    ["getRecentItems", () => getRecentItems("user-1"), {}],
+    [
+      "getItemsByType",
+      () => getItemsByType("user-1", "snippet"),
+      { itemType: { name: "snippet", isSystem: true } },
+    ],
+  ])("%s", async (_name, query, filter) => {
+    await query();
+
+    expect(findMany).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ where: { userId: "user-1", ...filter } }),
+    );
+  });
+
+  it("getItemStats", async () => {
+    count.mockResolvedValueOnce(18).mockResolvedValueOnce(3);
+
+    expect(await getItemStats("user-1")).toEqual({ total: 18, favorites: 3 });
+    expect(count.mock.calls).toEqual([
+      [{ where: { userId: "user-1" } }],
+      [{ where: { userId: "user-1", isFavorite: true } }],
+    ]);
+  });
+
+  it("getSystemItemTypes counts per user and keeps the display order", async () => {
+    findTypes.mockResolvedValue([
+      { id: "t2", name: "link", icon: "Link", _count: { items: 0 } },
+      { id: "t1", name: "snippet", icon: "Code", _count: { items: 4 } },
+    ]);
+
+    expect(await getSystemItemTypes("user-1")).toEqual([
+      { id: "t1", name: "snippet", icon: "Code", itemCount: 4 },
+      { id: "t2", name: "link", icon: "Link", itemCount: 0 },
+    ]);
+    expect(findTypes.mock.calls[0][0].select._count).toEqual({
+      select: { items: { where: { userId: "user-1" } } },
+    });
+  });
+});
 
 describe("getItemDetail", () => {
   it("flattens the type, tags and collections", async () => {
@@ -18,7 +84,7 @@ describe("getItemDetail", () => {
       collections: [{ collection: { id: "col-1", name: "React Patterns" } }],
     });
 
-    expect(await getItemDetail("item-1")).toEqual({
+    expect(await getItemDetail("user-1", "item-1")).toEqual({
       ...fields,
       type: { name: "snippet", icon: "Code" },
       tags: ["auth", "react"],
@@ -29,17 +95,17 @@ describe("getItemDetail", () => {
   it("only looks up items of the user", async () => {
     findFirst.mockResolvedValue(null);
 
-    await getItemDetail("item-1");
+    await getItemDetail("user-1", "item-1");
 
     expect(findFirst).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ where: { id: "item-1", user: { email: "demo@devstash.io" } } }),
+      expect.objectContaining({ where: { id: "item-1", userId: "user-1" } }),
     );
   });
 
   it("returns null when the item does not exist", async () => {
     findFirst.mockResolvedValue(null);
 
-    expect(await getItemDetail("missing")).toBeNull();
+    expect(await getItemDetail("user-1", "missing")).toBeNull();
   });
 });
 

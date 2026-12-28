@@ -1,7 +1,6 @@
-import { connection } from "next/server";
-
 import { getItemTypeLabel } from "@/lib/constants/item-types";
 import { getItemsByType } from "@/lib/db/items";
+import { requireUserId } from "@/lib/session";
 import { ItemCard } from "@/components/items/ItemCard";
 
 // Two columns from md up, once the content area (narrower with the sidebar open) has room for them
@@ -12,9 +11,8 @@ interface ItemsGridProps {
 }
 
 export async function ItemsGrid({ typeName }: ItemsGridProps) {
-  // Request time only: Prisma calls crypto.getRandomValues(), which can't run during prerender
-  await connection();
-  const items = await getItemsByType(typeName);
+  const userId = await requireUserId();
+  const items = await getItemsByType(userId, typeName);
 
   if (items.length === 0) {
     return (

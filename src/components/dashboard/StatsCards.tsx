@@ -1,8 +1,8 @@
 import { Folder, FolderHeart, Layers, Star, type LucideIcon } from "lucide-react";
-import { connection } from "next/server";
 
 import { getCollectionStats } from "@/lib/db/collections";
 import { getItemStats } from "@/lib/db/items";
+import { requireUserId } from "@/lib/session";
 
 interface Stat {
   label: string;
@@ -11,9 +11,11 @@ interface Stat {
 }
 
 export async function StatsCards() {
-  // Request time only: Prisma calls crypto.getRandomValues(), which can't run during prerender
-  await connection();
-  const [itemStats, collectionStats] = await Promise.all([getItemStats(), getCollectionStats()]);
+  const userId = await requireUserId();
+  const [itemStats, collectionStats] = await Promise.all([
+    getItemStats(userId),
+    getCollectionStats(userId),
+  ]);
 
   const stats: Stat[] = [
     { label: "Items", value: itemStats.total, icon: Layers },
