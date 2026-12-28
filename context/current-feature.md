@@ -1,4 +1,4 @@
-# Current Feature: Delete Item
+# Current Feature
 
 <!-- Feature name and short description -->
 
@@ -6,29 +6,13 @@
 
 <!-- Not Started | In Progress | Completed -->
 
-In Progress
-
 ## Goals
 
 <!-- Goals and requirements -->
 
-- The Delete button in the item drawer (currently display only) opens a shadcn AlertDialog that names the item and says deletion can't be undone.
-- Cancel or Escape closes only the dialog. The drawer stays open and nothing is deleted.
-- Confirming deletes the item. Both buttons are disabled and the confirm button shows "Deleting..." while it runs.
-- On success, the dialog and drawer close, a success toast ("Item deleted") shows, and the lists, stats and sidebar counts refresh.
-- On failure, an error toast shows, the item is kept, and the dialog stays open for a retry.
-- A `deleteItem(itemId)` server action in `src/actions/items.ts` checks the session, validates the ID with Zod and returns `{ success, data, error }`.
-- A `deleteItem(userId, itemId)` query in `src/lib/db/items.ts` deletes only the signed-in user's own item. A missing item and another user's item give the same "This item could not be found." error.
-- Unit tests cover the action and the query.
-
 ## Notes
 
 <!-- Any extra notes -->
-
-- **Reused code:** AlertDialog is already installed (used by `DeleteAccountDialog`), and so is the Sonner toast.
-- **Database:** This is a permanent delete with no undo or trash, and it needs no schema change. Collection links cascade and collections stay. Tags also stay, as they are shared between users.
-- **Placement:** Delete is only in the drawer's view mode, not on the cards or in edit mode.
-- **Out of scope:** Favorite and Pin stay display only. Removing stored files from R2 waits until uploads exist.
 
 ## History
 
@@ -59,3 +43,4 @@ In Progress
 - **Item Drawer** — Clicking an item on the dashboard or `/items/[type]` opens a right-side drawer (shadcn Sheet, full width on mobile) with the item's details; `ItemDrawerProvider` (client, in the `(dashboard)` layout) holds the open item and closes the drawer on browser back/forward, and `ItemDrawerTrigger` turns the card title into a button whose `::after` covers the whole card, so `ItemCard` and `ItemRow` stay server components; title, type, description, pin and favorite show right away from the card data while `useItemDetail` (`src/hooks/`) fetches `GET /api/items/[id]` (401 signed out, 404 unknown item, 500 on errors; response types in `src/types/items.ts`) with a skeleton and an inline error message; `getItemDetail` in `src/lib/db/items.ts` adds content, URL, file name, language, collections and updated date; action bar with Favorite, Pin, Copy and Edit on the left and Delete on the right, only Copy (content or URL, with a toast) works so far; content is plain text, no code editor or highlighting yet; 3 unit tests for `getItemDetail`; loading, copy, close, back button, failed request and mobile layout tested in the browser; tags, active favorite star and file names in the drawer untested (no demo items have them). Still reads demo user data, for any signed-in user (Completed)
 - **Item Drawer Edit Mode** — The drawer's Edit button switches the open drawer to an inline form (`ItemDrawerEditForm` in `src/components/items/`, controlled inputs, no form library) with Save and Cancel in place of the action bar; title, description and tags for every type, content for snippet/prompt/command/note, language for snippet/command, URL for link (type lists in `lib/constants/item-types.ts`), while file name, collections and dates stay read-only (`ItemDrawerSections.tsx`, shared by both modes); `updateItem(itemId, data)` in `src/actions/items.ts` checks the session, validates with `updateItemSchema` (`src/lib/validations/items.ts`: blank optional text becomes null, missing fields stay unchanged, only http/https URLs, duplicate tags dropped) and returns `{ success, data, error }` with the Zod messages joined; `updateItem` in `src/lib/db/items.ts` updates by item and user id in one query (null when not found or not owned), replaces the tags (`set: []` + `connectOrCreate`) and returns the `ItemDetail`, which the drawer shows without a second fetch, followed by a toast and `router.refresh()`; `parseTags` in `src/lib/tags.ts`; shadcn Textarea added; 22 new unit tests; save, tag replacement, cancel, blank title, invalid URL, fields per type and mobile layout tested in the browser; notes, files and images untested there. Closing the drawer (Escape, outside click, back) discards unsaved edits without a warning. Items are still read from the demo user but saved as the signed-in user, so other accounts get "This item could not be found." on save (Completed)
 - **Signed-In User's Items and Collections** — Dashboard, sidebar, `/items/[type]` and the item drawer now read the signed-in user's data instead of the demo user's; every query in `src/lib/db/items.ts` and `src/lib/db/collections.ts` takes a required `userId` (first argument) and the hardcoded demo email is gone; `requireUserId()` in `src/lib/session.ts` waits for `connection()`, returns the session user's id or redirects to `/sign-in` (a fallback behind the proxy), used by `StatsCards`, `RecentCollections`, `DashboardItems` and `ItemsGrid` inside `<Suspense>`, so the shells stay prerendered; the dashboard layout reads the session once for the sidebar (empty without one); `GET /api/items/[id]` returns 404 for another user's item; no schema change, demo user and seed data unchanged; 11 new unit tests (user filter on every query, `requireUserId`); demo user, new empty account (empty messages, demo item 404, editing its own note), signed-out redirect and switching accounts in the same tab tested in the browser, test accounts removed. A deleted account still signed in on another device sees an empty dashboard (only `/profile` redirects). Adding items to collections must later check that both belong to the same user, as collection cards count every item in the collection (Completed)
+- **Delete Item** — The item drawer's Delete button now works: `DeleteItemDialog` (`src/components/items/`, shadcn AlertDialog) names the item (highlighted title) and warns that it can't be undone, disables both buttons and shows "Deleting..." while running, then closes the dialog and drawer with an "Item deleted" toast and `router.refresh()`; on failure it shows an error toast and stays open for a retry; `deleteItem(itemId)` in `src/actions/items.ts` checks the session and id (`itemIdSchema`) and returns `{ success, data, error }`; `deleteItem(userId, id)` in `src/lib/db/items.ts` uses `deleteMany` filtered by item and user, so a missing item and another user's item both give "This item could not be found."; permanent delete, no schema change, collection links cascade while collections and tags stay; only in the drawer's view mode, Favorite and Pin still display only; 7 new unit tests; Cancel, Escape, pending state, failed request and retry, success, sidebar count, collection link cascade (checked in the DB) and a long title on mobile tested in the browser. The drawer isn't dimmed behind the dialog. An item already deleted elsewhere stays in the list until the page refreshes. Stored files must also be deleted from R2 once uploads exist (Completed)
