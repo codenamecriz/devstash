@@ -12,6 +12,7 @@ import { ItemDrawerActions } from "@/components/items/ItemDrawerActions";
 import { ItemDrawerEditForm } from "@/components/items/ItemDrawerEditForm";
 import { DrawerSection, ReadOnlySections } from "@/components/items/ItemDrawerSections";
 import { ItemTags, ItemTypeIcon } from "@/components/items/ItemParts";
+import { MarkdownEditor } from "@/components/items/MarkdownEditor";
 import { Badge } from "@/components/ui/badge";
 import { SheetTitle } from "@/components/ui/sheet";
 
@@ -92,9 +93,7 @@ function DetailSections({ detail }: { detail: ItemDetailJson }) {
           {LANGUAGE_ITEM_TYPES.includes(type.name) ? (
             <CodeEditor value={content} language={language} />
           ) : (
-            <pre className="rounded-lg border bg-muted/40 p-4 font-mono text-[0.8rem] leading-relaxed whitespace-pre-wrap wrap-break-word">
-              {content}
-            </pre>
+            <MarkdownEditor value={content} />
           )}
         </DrawerSection>
       )}

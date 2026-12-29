@@ -1,18 +1,34 @@
-# Current Feature
+# Current Feature: Markdown Editor
 
-<!-- Feature name and short description -->
+Add a Markdown editor component for notes and prompts with Write/Preview tabs and proper dark theme styling.
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- Create a `MarkdownEditor` component with a tabbed interface (Write/Preview)
+- Replace the Textarea with `MarkdownEditor` for the content of notes and prompts only; snippets and commands keep `CodeEditor`, unchanged
+- Render with `react-markdown` and `remark-gfm` (GitHub Flavored Markdown)
+- Support edit mode (Write tab by default, Preview available) and readonly mode (Preview tab only)
+- Copy button in the header, same style as `CodeEditor`
+- Match the existing dark theme: `bg-[#1e1e1e]` container, `bg-[#2d2d2d]` header
+- Fluid height up to 400px, matching `CodeEditor`
+- Style the preview through a custom CSS class (e.g. `.markdown-preview`):
+  - Headings (h1-h6) visually distinct in size and weight
+  - Code blocks with a dark background and monospace font; inline code with a subtle background highlight
+  - Ordered and unordered lists with proper indentation and markers
+  - Blockquotes with a left border accent
+  - Links in blue with a hover state
+  - Tables with borders and a header background
+- Use it for note and prompt content in the New Item dialog, the item drawer's edit mode, and (readonly) the item drawer's view mode
 
 ## Notes
 
-<!-- Any extra notes -->
+- Spec: `context/features/markdown-editor-spec.md`
+- The spec's `NewItemDialog` is `CreateItemDialog` in this codebase; it shares its fields with the drawer's edit form through `ItemFormFields`, so one change there covers both
+- New dependencies: `react-markdown`, `remark-gfm`
 
 ## History
 
