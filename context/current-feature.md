@@ -1,37 +1,18 @@
-# Current Feature: Code Editor
+# Current Feature
 
 <!-- Feature name and short description -->
-
-Monaco Editor component for snippets and commands, with a copy button and macOS window styling.
 
 ## Status
 
 <!-- Not Started | In Progress | Completed -->
 
-In Progress
-
 ## Goals
 
 <!-- Goals and requirements -->
 
-- Create a `CodeEditor` component using Monaco Editor with a dark theme
-- Replace the Textarea with `CodeEditor` for snippets and commands only
-- Keep the Textarea for notes, prompts and other non-code types
-- Show macOS-style window dots (red/yellow/green) at the top of the editor
-- Add a quick copy button in the editor header
-- Show the language in the editor header, next to the copy button
-- Support both display (readonly) and edit modes
-- Fluid editor height up to a maximum of 400px, with a scrollbar that matches the theme
-- Type-specific add button on each `/items/[type]` page that opens the New Item dialog with that type preselected (not on files and images, which can't be created yet)
-
 ## Notes
 
 <!-- Any extra notes -->
-
-- Spec: `context/features/code-editor-spec.md`
-- The content Textarea lives in `ItemFormFields`, shared by the New Item dialog and the drawer's edit form, so both get the editor; readonly mode is for the drawer's view mode
-- `LANGUAGE_ITEM_TYPES` in `lib/constants/item-types.ts` already lists exactly snippet and command
-- Monaco is a new dependency and runs only in the browser
 
 ## History
 
@@ -64,3 +45,4 @@ In Progress
 - **Signed-In User's Items and Collections** — Dashboard, sidebar, `/items/[type]` and the item drawer now read the signed-in user's data instead of the demo user's; every query in `src/lib/db/items.ts` and `src/lib/db/collections.ts` takes a required `userId` (first argument) and the hardcoded demo email is gone; `requireUserId()` in `src/lib/session.ts` waits for `connection()`, returns the session user's id or redirects to `/sign-in` (a fallback behind the proxy), used by `StatsCards`, `RecentCollections`, `DashboardItems` and `ItemsGrid` inside `<Suspense>`, so the shells stay prerendered; the dashboard layout reads the session once for the sidebar (empty without one); `GET /api/items/[id]` returns 404 for another user's item; no schema change, demo user and seed data unchanged; 11 new unit tests (user filter on every query, `requireUserId`); demo user, new empty account (empty messages, demo item 404, editing its own note), signed-out redirect and switching accounts in the same tab tested in the browser, test accounts removed. A deleted account still signed in on another device sees an empty dashboard (only `/profile` redirects). Adding items to collections must later check that both belong to the same user, as collection cards count every item in the collection (Completed)
 - **Delete Item** — The item drawer's Delete button now works: `DeleteItemDialog` (`src/components/items/`, shadcn AlertDialog) names the item (highlighted title) and warns that it can't be undone, disables both buttons and shows "Deleting..." while running, then closes the dialog and drawer with an "Item deleted" toast and `router.refresh()`; on failure it shows an error toast and stays open for a retry; `deleteItem(itemId)` in `src/actions/items.ts` checks the session and id (`itemIdSchema`) and returns `{ success, data, error }`; `deleteItem(userId, id)` in `src/lib/db/items.ts` uses `deleteMany` filtered by item and user, so a missing item and another user's item both give "This item could not be found."; permanent delete, no schema change, collection links cascade while collections and tags stay; only in the drawer's view mode, Favorite and Pin still display only; 7 new unit tests; Cancel, Escape, pending state, failed request and retry, success, sidebar count, collection link cascade (checked in the DB) and a long title on mobile tested in the browser. The drawer isn't dimmed behind the dialog. An item already deleted elsewhere stays in the list until the page refreshes. Stored files must also be deleted from R2 once uploads exist (Completed)
 - **Item Create** — The top bar's "New Item" button opens a dialog (`CreateItemDialog` in `src/components/items/`, shadcn Dialog) with a type selector (`ItemTypeSelector`, radio buttons for snippet, prompt, command, note and link from `CREATABLE_ITEM_TYPES` in `lib/constants/item-types.ts`; snippet by default, file and image left out until uploads exist) and the fields of the chosen type; Create stays disabled until there is a title (and a URL for links), an error toast keeps the dialog open, and success closes it with an "Item created" toast and `router.refresh()`; the fields live in `ItemFormFields`, now shared with the drawer's edit form; `createItem(data)` in `src/actions/items.ts` checks the session, validates with `createItemSchema` (`src/lib/validations/items.ts`, a union by type that drops fields the type doesn't have, rejects other types and requires an http/https URL for links) and returns `{ success, data, error }`; `createItem(userId, data)` in `src/lib/db/items.ts` looks up the system type, sets `contentType` (URL for links, otherwise TEXT) and connects or creates the tags; no schema change; content can be blank; 16 new unit tests; fields per type, keyboard type selection, invalid URL, creating a note and a link, double click, tags, reset on reopen, mobile layout and editing in the drawer tested in the browser, creating snippets, prompts and commands only in unit tests. Closing the dialog discards the input without a warning, and the drawer's edit form still allows blanking a link's URL. `next start` loads `.env.production` (production database): use `node --env-file=.env node_modules/next/dist/bin/next start` to test a build locally (Completed)
+- **Code Editor** — Snippets and commands use a Monaco editor (`@monaco-editor/react`) in the New Item dialog, the drawer's edit form and, read-only, the drawer's view mode; prompts and notes keep the Textarea; `CodeEditor` in `src/components/items/` (read-only without `onChange`) has a `devstash-dark` theme, macOS window dots, the language and a copy button in the header, and a height that follows the content up to 400px (160px minimum while editing) with a slim dark scrollbar; `getEditorLanguage` in `src/lib/editor-language.ts` maps free-text languages (`ts`, `bash`, `c#`) to Monaco's ids, unknown ones show as plain text; `copyToClipboard` in `src/lib/clipboard.ts` is shared with the drawer's Copy button; while editing, Monaco owns the text (`defaultValue`), because passing `value` back dropped characters typed quickly; line endings are forced to LF; autocomplete, hovers and error underlines are off, as their popups would be cut off in the dialog and drawer. Also a type-specific button ("New Command") on each `/items/[type]` page that opens the dialog with that type preselected (`forType` prop on `CreateItemDialog`), not on files and images; 12 new unit tests; view, copy, create, edit, type switching, preselection, find box and mobile layout tested in the browser. Monaco loads from the jsDelivr CDN: if that is blocked, code stays readable but can't be entered or edited. Tab indents while editing (Ctrl+M switches that off), with no hint on screen. The top bar is wider than the screen on mobile, and the dialog and drawer still have the browser's light scrollbar (Completed)
