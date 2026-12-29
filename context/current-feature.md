@@ -1,57 +1,18 @@
-# Current Feature: File Upload with Cloudflare R2
+# Current Feature
 
 <!-- Feature name and short description -->
-
-Add file and image uploads, stored in Cloudflare R2. Spec: `context/features/file-image-spec.md`
 
 ## Status
 
 <!-- Not Started | In Progress | Completed -->
 
-In Progress
-
 ## Goals
 
 <!-- Goals and requirements -->
 
-- Upload API route that stores files in R2
-- `FileUpload` component with drag-and-drop and an upload progress indicator
-- Image preview for images, file info for files
-- New Item dialog uses `FileUpload` for the file and image types
-- Download proxy API route (avoids CORS issues)
-- Download button in the item drawer for file types
-- Files are deleted from R2 when their items are deleted
-- Prisma/database functions stay in `src/lib/db/items.ts`
-
 ## Notes
 
 <!-- Any extra notes -->
-
-### File constraints
-
-| Type   | Max size | Extensions                                                                       |
-| ------ | -------- | -------------------------------------------------------------------------------- |
-| Images | 5 MB     | `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.svg`                                 |
-| Files  | 10 MB    | `.pdf`, `.txt`, `.md`, `.json`, `.yaml`, `.yml`, `.xml`, `.csv`, `.toml`, `.ini` |
-
-### MIME types
-
-- **Images:** `image/png`, `image/jpeg`, `image/gif`, `image/webp`, `image/svg+xml`
-- **Files:** `application/pdf`, `text/plain` (also for `.ini`), `text/markdown`, `application/json`, `application/x-yaml`, `text/yaml`, `application/xml`, `text/xml`, `text/csv`, `application/toml`
-
-### Context from the codebase
-
-- `Item` already has `fileUrl`, `fileName` and `fileSize`, and `ContentType` has `FILE`, so no migration is expected
-- The `R2_*` variables are listed in `.env.example` and present in the local `.env`; no S3/R2 client package is installed yet
-- `CREATABLE_ITEM_TYPES` leaves out file and image, which also hides the "New File"/"New Image" buttons on their `/items/[type]` pages
-- No Pro gating yet: all users can use every feature during development
-
-### To settle during implementation
-
-- Account deletion (`deleteUserAccount` in `src/lib/account.ts`) also deletes items, so their R2 files would be left behind unless it cleans them up too (not in the spec)
-- Files uploaded in the dialog but never saved as an item would be left behind in R2
-- SVGs can contain scripts, so the download proxy must not let them run on the app's origin
-- Browsers often send an empty or generic MIME type for `.md`, `.yaml`, `.toml` and `.ini`, so validation can't rely on the MIME type alone
 
 ## History
 
@@ -87,3 +48,4 @@ In Progress
 - **Code Editor** — Snippets and commands use a Monaco editor (`@monaco-editor/react`) in the New Item dialog, the drawer's edit form and, read-only, the drawer's view mode; prompts and notes keep the Textarea; `CodeEditor` in `src/components/items/` (read-only without `onChange`) has a `devstash-dark` theme, macOS window dots, the language and a copy button in the header, and a height that follows the content up to 400px (160px minimum while editing) with a slim dark scrollbar; `getEditorLanguage` in `src/lib/editor-language.ts` maps free-text languages (`ts`, `bash`, `c#`) to Monaco's ids, unknown ones show as plain text; `copyToClipboard` in `src/lib/clipboard.ts` is shared with the drawer's Copy button; while editing, Monaco owns the text (`defaultValue`), because passing `value` back dropped characters typed quickly; line endings are forced to LF; autocomplete, hovers and error underlines are off, as their popups would be cut off in the dialog and drawer. Also a type-specific button ("New Command") on each `/items/[type]` page that opens the dialog with that type preselected (`forType` prop on `CreateItemDialog`), not on files and images; 12 new unit tests; view, copy, create, edit, type switching, preselection, find box and mobile layout tested in the browser. Monaco loads from the jsDelivr CDN: if that is blocked, code stays readable but can't be entered or edited. Tab indents while editing (Ctrl+M switches that off), with no hint on screen. The top bar is wider than the screen on mobile, and the dialog and drawer still have the browser's light scrollbar (Completed)
 - **Fix: Dark Scrollbars** — `color-scheme: dark` and a gray `scrollbar-color` set on `.dark` in `src/app/globals.css`, so the New Item dialog, item drawer, sidebar and every other scroll area no longer show the browser's light scrollbar; dialog and drawer checked in the browser (Completed)
 - **Markdown Editor** — Notes and prompts use `MarkdownEditor` (`src/components/items/`) in the New Item dialog, the drawer's edit form (both through `ItemFormFields`) and, read-only, the drawer's view mode; snippets and commands keep `CodeEditor`; Write and Preview tabs (shadcn Tabs added), opening on Write, with only Preview when read-only (no `onChange`); copy button in the header, height follows the content up to 400px (160px minimum while editing); rendered with `react-markdown` and `remark-gfm`, styled by `.markdown-preview` in `src/app/globals.css` (headings, lists, task lists, code, blockquotes, links, tables); links open in a new tab, footnote links scroll inside the preview because following the hash would close the drawer; HTML in the content shows as plain text and `javascript:` links are neutralised; no new unit tests (components only); create, view, edit, copy, tab and type switching, footnotes, wide tables and code, and mobile layout tested in the browser. The spec's colors (`#1e1e1e`, `#2d2d2d`) are lighter than `CodeEditor`'s near-black. Preview joins single line breaks into one paragraph (standard Markdown; `remark-breaks` would keep them), and code blocks have no syntax highlighting. Clicking a malformed `#` link (`#%FF`) logs a harmless `URIError` (Completed)
+- **File Upload with Cloudflare R2** — Files (10 MB) and images (5 MB) can be created from the New Item dialog and the "New File"/"New Image" buttons; `@aws-sdk/client-s3` client in `src/lib/r2.ts` (`R2_*` env variables, clear error when missing); `POST /api/upload` checks the session, size and type, stores the file under `<userId>/<type>/<uuid>.<ext>` and returns the key, then `createItem` checks that the key belongs to the user and reads the name and size from R2 rather than from the client; `fileUrl` holds the R2 key, not a public URL (`R2_PUBLIC_URL` is unused), no migration; `FileUpload` (`src/components/items/`) with drag-and-drop, also to replace the chosen file, `ImagePreview` or file info and a progress bar (`uploadFile` in `src/lib/upload-file.ts`, XMLHttpRequest); the upload only starts on Create, and files dropped elsewhere on the page are ignored while the form is open; rules in `src/lib/uploads.ts` go by extension, with the browser's MIME type only as an extra check because it is often empty or generic; `GET /api/items/[id]/file` streams the user's own file (images inline, `?download` or any other file as attachment, `no-store`, `nosniff` and a sandbox CSP so SVG scripts can't run); the drawer previews images, shows name and size and has Download in place of Copy (icon only on phones); deleting an item deletes its file, and deleting an account deletes everything under the user's prefix, including uploads that never became items; R2 delete failures are only logged. Toasts are also larger, with colored icon badges and borders (`src/components/ui/sonner.tsx`). New unit tests for the upload rules, R2 helpers, item actions and queries, and account deletion; create, preview, progress, 10 MB round trip, download, edit, delete, rejected files, signed-out access, SVG scripts, mobile layout and account deletion tested in the browser against R2 on a production build; drops only with simulated events, and another user's file only in unit tests. Before launch: uploads have no rate limit, and a deleted account still signed in elsewhere can keep uploading. Before deploying to Vercel: request bodies over about 4.5 MB are rejected there, so larger files need direct uploads with signed URLs. A connection lost between upload and create leaves the file in R2 until the account is deleted, reseeding leaves the demo user's files there, and dropping several files uses only the first (Completed)
