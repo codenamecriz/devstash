@@ -6,6 +6,7 @@ import {
   URL_ITEM_TYPES,
 } from "@/lib/constants/item-types";
 import { FormField } from "@/components/auth/FormField";
+import { CodeEditor } from "@/components/items/CodeEditor";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -24,10 +25,18 @@ interface ItemFormFieldsProps {
   values: ItemFormValues;
   onChange: (name: keyof ItemFormValues, value: string) => void;
   urlRequired?: boolean;
+  // The code editor ignores a disabled fieldset, so it needs to be told
+  disabled?: boolean;
 }
 
 // The editable fields of an item type, shared by the create dialog and the drawer's edit form
-export function ItemFormFields({ typeName, values, onChange, urlRequired }: ItemFormFieldsProps) {
+export function ItemFormFields({
+  typeName,
+  values,
+  onChange,
+  urlRequired,
+  disabled,
+}: ItemFormFieldsProps) {
   function bind(name: keyof ItemFormValues) {
     return {
       value: values[name],
@@ -36,11 +45,24 @@ export function ItemFormFields({ typeName, values, onChange, urlRequired }: Item
     };
   }
 
+  const isCode = LANGUAGE_ITEM_TYPES.includes(typeName);
+
   return (
     <>
       <FormField label="Title" required autoFocus {...bind("title")} />
       <TextareaField label="Description" {...bind("description")} />
-      {CONTENT_ITEM_TYPES.includes(typeName) && (
+      {isCode && (
+        <div className="grid min-w-0 gap-2">
+          <span className="text-sm leading-none font-medium">Content</span>
+          <CodeEditor
+            value={values.content}
+            language={values.language}
+            onChange={(content) => onChange("content", content)}
+            disabled={disabled}
+          />
+        </div>
+      )}
+      {CONTENT_ITEM_TYPES.includes(typeName) && !isCode && (
         <TextareaField
           label="Content"
           spellCheck={false}
@@ -48,9 +70,7 @@ export function ItemFormFields({ typeName, values, onChange, urlRequired }: Item
           {...bind("content")}
         />
       )}
-      {LANGUAGE_ITEM_TYPES.includes(typeName) && (
-        <FormField label="Language" {...bind("language")} />
-      )}
+      {isCode && <FormField label="Language" {...bind("language")} />}
       {URL_ITEM_TYPES.includes(typeName) && (
         <FormField label="URL" inputMode="url" required={urlRequired} {...bind("url")} />
       )}
