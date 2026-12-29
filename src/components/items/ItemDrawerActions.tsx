@@ -1,8 +1,8 @@
 "use client";
 
 import { Copy, Pencil, Pin, Star } from "lucide-react";
-import { toast } from "sonner";
 
+import { copyToClipboard } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
 import { DeleteItemDialog } from "@/components/items/DeleteItemDialog";
 import { Button } from "@/components/ui/button";
@@ -29,16 +29,6 @@ export function ItemDrawerActions({
   onEdit,
   onDeleted,
 }: ItemDrawerActionsProps) {
-  async function handleCopy() {
-    if (!copyText) return;
-    try {
-      await navigator.clipboard.writeText(copyText);
-      toast.success("Copied to clipboard");
-    } catch {
-      toast.error("Could not copy to clipboard");
-    }
-  }
-
   return (
     <div className="flex items-center border-b px-2 pb-3 sm:gap-1 sm:px-4">
       <Button variant="ghost" className={cn(isFavorite && "text-yellow-400 hover:text-yellow-400")}>
@@ -49,7 +39,11 @@ export function ItemDrawerActions({
         <Pin className={cn(isPinned && "fill-current")} />
         Pin
       </Button>
-      <Button variant="ghost" onClick={handleCopy} disabled={!copyText}>
+      <Button
+        variant="ghost"
+        onClick={() => copyText && copyToClipboard(copyText)}
+        disabled={!copyText}
+      >
         <Copy />
         Copy
       </Button>

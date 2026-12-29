@@ -3,11 +3,11 @@
 import { useState } from "react";
 import { Tag } from "lucide-react";
 
-import { cn } from "@/lib/utils";
-import { getItemTypeLabel } from "@/lib/constants/item-types";
+import { getItemTypeLabel, LANGUAGE_ITEM_TYPES } from "@/lib/constants/item-types";
 import type { ItemSummary } from "@/lib/db/items";
 import type { ItemDetailJson } from "@/types/items";
 import { useItemDetail } from "@/hooks/useItemDetail";
+import { CodeEditor } from "@/components/items/CodeEditor";
 import { ItemDrawerActions } from "@/components/items/ItemDrawerActions";
 import { ItemDrawerEditForm } from "@/components/items/ItemDrawerEditForm";
 import { DrawerSection, ReadOnlySections } from "@/components/items/ItemDrawerSections";
@@ -83,21 +83,19 @@ export function ItemDrawer({ item, onDeleted }: ItemDrawerProps) {
 }
 
 function DetailSections({ detail }: { detail: ItemDetailJson }) {
-  const { content, language, url, tags } = detail;
+  const { type, content, language, url, tags } = detail;
 
   return (
     <>
       {content && (
         <DrawerSection title="Content">
-          <pre
-            className={cn(
-              "overflow-x-auto rounded-lg border bg-muted/40 p-4 font-mono text-[0.8rem] leading-relaxed",
-              // Code keeps its lines; prose such as prompts and notes wraps
-              !language && "whitespace-pre-wrap wrap-break-word"
-            )}
-          >
-            {content}
-          </pre>
+          {LANGUAGE_ITEM_TYPES.includes(type.name) ? (
+            <CodeEditor value={content} language={language} />
+          ) : (
+            <pre className="rounded-lg border bg-muted/40 p-4 font-mono text-[0.8rem] leading-relaxed whitespace-pre-wrap wrap-break-word">
+              {content}
+            </pre>
+          )}
         </DrawerSection>
       )}
       {url && (

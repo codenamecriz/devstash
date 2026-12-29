@@ -99,7 +99,12 @@ export function ItemDrawerEditForm({ detail, onCancel, onSaved }: ItemDrawerEdit
 
       <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
         <fieldset disabled={isSaving} className="min-w-0 space-y-6">
-          <ItemFormFields typeName={detail.type.name} values={values} onChange={handleChange} />
+          <ItemFormFields
+            typeName={detail.type.name}
+            values={values}
+            onChange={handleChange}
+            disabled={isSaving}
+          />
         </fieldset>
         <ReadOnlySections detail={detail} />
       </div>

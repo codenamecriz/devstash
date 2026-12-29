@@ -94,6 +94,7 @@ export function CreateItemDialog() {
                 values={values}
                 onChange={handleChange}
                 urlRequired
+                disabled={isSaving}
               />
             </fieldset>
           </div>
