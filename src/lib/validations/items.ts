@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { FILE_ITEM_TYPES } from "@/lib/constants/item-types";
+
 // Missing fields stay undefined (left unchanged); blank text is stored as null
 const optionalText = z
   .string()
@@ -53,6 +55,12 @@ export const createItemSchema = z.discriminatedUnion(
       type: z.literal("link"),
       ...commonFields,
       url: z.string("URL is required").trim().min(1, "URL is required").pipe(webUrl),
+    }),
+    z.object({
+      type: z.enum(FILE_ITEM_TYPES),
+      ...commonFields,
+      // Returned by POST /api/upload
+      fileKey: z.string("Choose a file to upload").min(1, "Choose a file to upload"),
     }),
   ],
   { error: "Choose an item type" },

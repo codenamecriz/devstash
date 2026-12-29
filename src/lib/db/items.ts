@@ -1,7 +1,12 @@
 import { connection } from "next/server";
 
 import { prisma } from "@/lib/prisma";
-import { SYSTEM_ITEM_TYPE_ORDER, URL_ITEM_TYPES } from "@/lib/constants/item-types";
+import {
+  isFileItemType,
+  SYSTEM_ITEM_TYPE_ORDER,
+  URL_ITEM_TYPES,
+  type UploadItemType,
+} from "@/lib/constants/item-types";
 import type { CreateItemData, UpdateItemData } from "@/lib/validations/items";
 import { Prisma } from "@/generated/prisma/client";
 
@@ -23,9 +28,26 @@ export interface ItemDetail extends ItemSummary {
   content: string | null;
   url: string | null;
   fileName: string | null;
+  fileSize: number | null;
   language: string | null;
   updatedAt: Date;
   collections: { id: string; name: string }[];
+}
+
+// An uploaded file in place of the key the client sends. fileUrl holds the R2 object key,
+// not a public URL: files are only served through /api/items/[id]/file.
+interface NewFileItem extends Pick<CreateItemData, "title" | "description" | "tags"> {
+  type: UploadItemType;
+  fileUrl: string;
+  fileName: string;
+  fileSize: number;
+}
+
+export type NewItemData = Exclude<CreateItemData, { type: UploadItemType }> | NewFileItem;
+
+export interface ItemFile {
+  key: string;
+  fileName: string;
 }
 
 export interface ItemStats {
@@ -56,6 +78,7 @@ const itemDetailSelect = {
   content: true,
   url: true,
   fileName: true,
+  fileSize: true,
   language: true,
   updatedAt: true,
   collections: {
@@ -126,9 +149,25 @@ export async function getItemDetail(userId: string, id: string): Promise<ItemDet
   return item && toDetail(item);
 }
 
+// Null when the user has no item with this id or it has no file
+export async function getItemFile(userId: string, id: string): Promise<ItemFile | null> {
+  await connection();
+
+  const item = await prisma.item.findFirst({
+    where: { id, userId },
+    select: { fileUrl: true, fileName: true },
+  });
+  return item?.fileUrl ? { key: item.fileUrl, fileName: item.fileName ?? "file" } : null;
+}
+
+function getContentType(typeName: string) {
+  if (isFileItemType(typeName)) return "FILE";
+  return URL_ITEM_TYPES.includes(typeName) ? "URL" : "TEXT";
+}
+
 export async function createItem(
   userId: string,
-  { type, tags, ...fields }: CreateItemData,
+  { type, tags, ...fields }: NewItemData,
 ): Promise<ItemDetail> {
   const itemType = await prisma.itemType.findFirstOrThrow({
     where: { name: type, isSystem: true },
@@ -138,7 +177,7 @@ export async function createItem(
   const item = await prisma.item.create({
     data: {
       ...fields,
-      contentType: URL_ITEM_TYPES.includes(type) ? "URL" : "TEXT",
+      contentType: getContentType(type),
       userId,
       itemTypeId: itemType.id,
       tags: { connectOrCreate: toTagConnections(tags) },
@@ -174,11 +213,22 @@ export async function updateItem(
   }
 }
 
-// False when the user has no item with this id. Collection links go with the item;
-// collections and tags stay.
-export async function deleteItem(userId: string, id: string): Promise<boolean> {
-  const { count } = await prisma.item.deleteMany({ where: { id, userId } });
-  return count > 0;
+// Null when the user has no item with this id. Collection links go with the item;
+// collections and tags stay. The caller deletes the file from R2.
+export async function deleteItem(
+  userId: string,
+  id: string,
+): Promise<{ fileKey: string | null } | null> {
+  try {
+    const { fileUrl } = await prisma.item.delete({
+      where: { id, userId },
+      select: { fileUrl: true },
+    });
+    return { fileKey: fileUrl };
+  } catch (error) {
+    if (isNotFoundError(error)) return null;
+    throw error;
+  }
 }
 
 function toTagConnections(tags: string[]) {

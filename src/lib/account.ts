@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 
 import { prisma } from "@/lib/prisma";
+import { deleteStoredUserFiles } from "@/lib/r2";
 import { PASSWORD_RESET_IDENTIFIER_PREFIX } from "@/lib/tokens";
 import { BCRYPT_SALT_ROUNDS } from "@/lib/validations/auth";
 
@@ -29,7 +30,7 @@ export async function changeUserPassword(
 // Collections, custom types, accounts and sessions go with the user (cascade deletes).
 // Items are removed first: items -> item_types is ON DELETE RESTRICT, which would block the
 // cascade once a user has items of their own custom types. Verification and reset tokens are
-// keyed by email, so they are removed here too.
+// keyed by email, so they are removed here too. Uploaded files go last, once the account is gone.
 export async function deleteUserAccount(userId: string) {
   await prisma.$transaction(async (tx) => {
     await tx.item.deleteMany({ where: { userId } });
@@ -40,4 +41,5 @@ export async function deleteUserAccount(userId: string) {
       },
     });
   });
+  await deleteStoredUserFiles(userId);
 }

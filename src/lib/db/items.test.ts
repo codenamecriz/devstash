@@ -5,6 +5,7 @@ import {
   createItem,
   deleteItem,
   getItemDetail,
+  getItemFile,
   getItemsByType,
   getItemStats,
   getPinnedItems,
@@ -13,13 +14,13 @@ import {
   updateItem,
 } from "@/lib/db/items";
 
-const { create, findFirst, findMany, count, update, deleteMany, findType, findTypes } = vi.hoisted(() => ({
+const { create, findFirst, findMany, count, update, remove, findType, findTypes } = vi.hoisted(() => ({
   create: vi.fn(),
   findFirst: vi.fn(),
   findMany: vi.fn(),
   count: vi.fn(),
   update: vi.fn(),
-  deleteMany: vi.fn(),
+  remove: vi.fn(),
   findType: vi.fn(),
   findTypes: vi.fn(),
 }));
@@ -27,7 +28,7 @@ const { create, findFirst, findMany, count, update, deleteMany, findType, findTy
 vi.mock("next/server", () => ({ connection: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
-    item: { create, findFirst, findMany, count, update, deleteMany },
+    item: { create, findFirst, findMany, count, update, delete: remove },
     itemType: { findFirstOrThrow: findType, findMany: findTypes },
   },
 }));
@@ -118,6 +119,10 @@ describe("createItem", () => {
   it.each([
     [{ type: "snippet", content: "code", language: "typescript" } as const, "TEXT"],
     [{ type: "link", url: "https://nextjs.org" } as const, "URL"],
+    [
+      { type: "file", fileUrl: "user-1/file/a.pdf", fileName: "a.pdf", fileSize: 42 } as const,
+      "FILE",
+    ],
   ])("creates the item for the user with its system type and tags: %j", async (data, contentType) => {
     const { type, ...fields } = data;
     findType.mockResolvedValue({ id: "type-1" });
@@ -213,16 +218,44 @@ describe("updateItem", () => {
   });
 });
 
-describe("deleteItem", () => {
-  it.each([
-    ["true when the user's item was deleted", 1, true],
-    ["false when the user has no such item", 0, false],
-  ])("returns %s", async (_name, count, expected) => {
-    deleteMany.mockResolvedValue({ count });
+describe("getItemFile", () => {
+  it("returns the key and name of the user's file", async () => {
+    findFirst.mockResolvedValue({ fileUrl: "user-1/file/a.pdf", fileName: "a.pdf" });
 
-    expect(await deleteItem("user-1", "item-1")).toBe(expected);
-    expect(deleteMany).toHaveBeenCalledExactlyOnceWith({
-      where: { id: "item-1", userId: "user-1" },
+    expect(await getItemFile("user-1", "item-1")).toEqual({
+      key: "user-1/file/a.pdf",
+      fileName: "a.pdf",
     });
+    expect(findFirst).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ where: { id: "item-1", userId: "user-1" } }),
+    );
+  });
+
+  it.each([
+    ["the user has no such item", null],
+    ["the item has no file", { fileUrl: null, fileName: null }],
+  ])("returns null when %s", async (_name, record) => {
+    findFirst.mockResolvedValue(record);
+
+    expect(await getItemFile("user-1", "item-1")).toBeNull();
+  });
+});
+
+describe("deleteItem", () => {
+  it("deletes the user's item and returns its file key", async () => {
+    remove.mockResolvedValue({ fileUrl: "user-1/file/a.pdf" });
+
+    expect(await deleteItem("user-1", "item-1")).toEqual({ fileKey: "user-1/file/a.pdf" });
+    expect(remove).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ where: { id: "item-1", userId: "user-1" } }),
+    );
+  });
+
+  it("returns null when the user has no such item", async () => {
+    remove.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError("missing", { code: "P2025", clientVersion: "7" }),
+    );
+
+    expect(await deleteItem("user-1", "item-1")).toBeNull();
   });
 });

@@ -1,18 +1,57 @@
-# Current Feature
+# Current Feature: File Upload with Cloudflare R2
 
 <!-- Feature name and short description -->
+
+Add file and image uploads, stored in Cloudflare R2. Spec: `context/features/file-image-spec.md`
 
 ## Status
 
 <!-- Not Started | In Progress | Completed -->
 
+In Progress
+
 ## Goals
 
 <!-- Goals and requirements -->
 
+- Upload API route that stores files in R2
+- `FileUpload` component with drag-and-drop and an upload progress indicator
+- Image preview for images, file info for files
+- New Item dialog uses `FileUpload` for the file and image types
+- Download proxy API route (avoids CORS issues)
+- Download button in the item drawer for file types
+- Files are deleted from R2 when their items are deleted
+- Prisma/database functions stay in `src/lib/db/items.ts`
+
 ## Notes
 
 <!-- Any extra notes -->
+
+### File constraints
+
+| Type   | Max size | Extensions                                                                       |
+| ------ | -------- | -------------------------------------------------------------------------------- |
+| Images | 5 MB     | `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.svg`                                 |
+| Files  | 10 MB    | `.pdf`, `.txt`, `.md`, `.json`, `.yaml`, `.yml`, `.xml`, `.csv`, `.toml`, `.ini` |
+
+### MIME types
+
+- **Images:** `image/png`, `image/jpeg`, `image/gif`, `image/webp`, `image/svg+xml`
+- **Files:** `application/pdf`, `text/plain` (also for `.ini`), `text/markdown`, `application/json`, `application/x-yaml`, `text/yaml`, `application/xml`, `text/xml`, `text/csv`, `application/toml`
+
+### Context from the codebase
+
+- `Item` already has `fileUrl`, `fileName` and `fileSize`, and `ContentType` has `FILE`, so no migration is expected
+- The `R2_*` variables are listed in `.env.example` and present in the local `.env`; no S3/R2 client package is installed yet
+- `CREATABLE_ITEM_TYPES` leaves out file and image, which also hides the "New File"/"New Image" buttons on their `/items/[type]` pages
+- No Pro gating yet: all users can use every feature during development
+
+### To settle during implementation
+
+- Account deletion (`deleteUserAccount` in `src/lib/account.ts`) also deletes items, so their R2 files would be left behind unless it cleans them up too (not in the spec)
+- Files uploaded in the dialog but never saved as an item would be left behind in R2
+- SVGs can contain scripts, so the download proxy must not let them run on the app's origin
+- Browsers often send an empty or generic MIME type for `.md`, `.yaml`, `.toml` and `.ini`, so validation can't rely on the MIME type alone
 
 ## History
 
