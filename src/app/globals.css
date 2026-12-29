@@ -95,6 +95,9 @@
 }
 
 .dark {
+    /* Dark scrollbars and form controls; scrollbar-color is inherited by every scroll area */
+    color-scheme: dark;
+    scrollbar-color: #3f3f46 transparent;
     --background: #070709;
     --foreground: oklch(0.985 0 0);
     --card: #09090b;
