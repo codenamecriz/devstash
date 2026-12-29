@@ -7,6 +7,7 @@ import {
 } from "@/lib/constants/item-types";
 import { FormField } from "@/components/auth/FormField";
 import { CodeEditor } from "@/components/items/CodeEditor";
+import { MarkdownEditor } from "@/components/items/MarkdownEditor";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -25,7 +26,7 @@ interface ItemFormFieldsProps {
   values: ItemFormValues;
   onChange: (name: keyof ItemFormValues, value: string) => void;
   urlRequired?: boolean;
-  // The code editor ignores a disabled fieldset, so it needs to be told
+  // The content editors need to be told; Monaco ignores a disabled fieldset
   disabled?: boolean;
 }
 
@@ -45,6 +46,7 @@ export function ItemFormFields({
     };
   }
 
+  const contentId = useId();
   const isCode = LANGUAGE_ITEM_TYPES.includes(typeName);
 
   return (
@@ -63,12 +65,15 @@ export function ItemFormFields({
         </div>
       )}
       {CONTENT_ITEM_TYPES.includes(typeName) && !isCode && (
-        <TextareaField
-          label="Content"
-          spellCheck={false}
-          className="min-h-48 font-mono"
-          {...bind("content")}
-        />
+        <div className="grid min-w-0 gap-2">
+          <Label htmlFor={contentId}>Content</Label>
+          <MarkdownEditor
+            id={contentId}
+            value={values.content}
+            onChange={(content) => onChange("content", content)}
+            disabled={disabled}
+          />
+        </div>
       )}
       {isCode && <FormField label="Language" {...bind("language")} />}
       {URL_ITEM_TYPES.includes(typeName) && (
