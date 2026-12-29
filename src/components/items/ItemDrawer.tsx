@@ -3,11 +3,16 @@
 import { useState } from "react";
 import { Tag } from "lucide-react";
 
-import { getItemTypeLabel, LANGUAGE_ITEM_TYPES } from "@/lib/constants/item-types";
+import {
+  getItemFileUrl,
+  getItemTypeLabel,
+  LANGUAGE_ITEM_TYPES,
+} from "@/lib/constants/item-types";
 import type { ItemSummary } from "@/lib/db/items";
 import type { ItemDetailJson } from "@/types/items";
 import { useItemDetail } from "@/hooks/useItemDetail";
 import { CodeEditor } from "@/components/items/CodeEditor";
+import { ImagePreview } from "@/components/items/ImagePreview";
 import { ItemDrawerActions } from "@/components/items/ItemDrawerActions";
 import { ItemDrawerEditForm } from "@/components/items/ItemDrawerEditForm";
 import { DrawerSection, ReadOnlySections } from "@/components/items/ItemDrawerSections";
@@ -55,6 +60,7 @@ export function ItemDrawer({ item, onDeleted }: ItemDrawerProps) {
         <>
           <ItemDrawerActions
             itemId={item.id}
+            typeName={type.name}
             title={title}
             isFavorite={isFavorite}
             isPinned={isPinned}
@@ -84,10 +90,15 @@ export function ItemDrawer({ item, onDeleted }: ItemDrawerProps) {
 }
 
 function DetailSections({ detail }: { detail: ItemDetailJson }) {
-  const { type, content, language, url, tags } = detail;
+  const { id, title, type, content, language, url, tags } = detail;
 
   return (
     <>
+      {type.name === "image" && detail.fileName && (
+        <DrawerSection title="Preview">
+          <ImagePreview source={getItemFileUrl(id)} alt={title} />
+        </DrawerSection>
+      )}
       {content && (
         <DrawerSection title="Content">
           {LANGUAGE_ITEM_TYPES.includes(type.name) ? (

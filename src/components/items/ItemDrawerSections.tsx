@@ -1,19 +1,20 @@
 import { Calendar, FolderOpen } from "lucide-react";
 
 import type { ItemDetailJson } from "@/types/items";
+import { FileInfo } from "@/components/items/FileUpload";
 import { Badge } from "@/components/ui/badge";
 
 const DATE_FORMAT = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
 
 // Shown in both view and edit mode; none of these can be edited in the drawer
 export function ReadOnlySections({ detail }: { detail: ItemDetailJson }) {
-  const { fileName, collections, createdAt, updatedAt } = detail;
+  const { fileName, fileSize, collections, createdAt, updatedAt } = detail;
 
   return (
     <>
       {fileName && (
         <DrawerSection title="File">
-          <p className="break-all">{fileName}</p>
+          <FileInfo name={fileName} size={fileSize} />
         </DrawerSection>
       )}
       {collections.length > 0 && (

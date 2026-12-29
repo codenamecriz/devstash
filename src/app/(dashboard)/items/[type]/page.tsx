@@ -39,7 +39,6 @@ function ItemsContent({ slug }: { slug: string }) {
   if (!typeName) notFound();
 
   const label = getItemTypeLabel(typeName);
-  // Undefined for files and images, which can't be created until uploads exist
   const creatableType = CREATABLE_ITEM_TYPES.find(({ name }) => name === typeName)?.name;
 
   return (

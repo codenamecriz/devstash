@@ -33,12 +33,14 @@ export const SYSTEM_ITEM_TYPE_ORDER = [
 // System types that require a Pro plan (names as stored in the database)
 export const PRO_ITEM_TYPES = ["file", "image"];
 
-// Types offered in the New Item dialog; file and image need uploads, which don't exist yet
+// Types offered in the New Item dialog
 export const CREATABLE_ITEM_TYPES = [
   { name: "snippet", icon: "Code" },
   { name: "prompt", icon: "Sparkles" },
   { name: "command", icon: "Terminal" },
   { name: "note", icon: "StickyNote" },
+  { name: "file", icon: "File" },
+  { name: "image", icon: "Image" },
   { name: "link", icon: "Link" },
 ] as const;
 
@@ -46,6 +48,19 @@ export const CREATABLE_ITEM_TYPES = [
 export const CONTENT_ITEM_TYPES = ["snippet", "prompt", "command", "note"];
 export const LANGUAGE_ITEM_TYPES = ["snippet", "command"];
 export const URL_ITEM_TYPES = ["link"];
+
+// System types whose content is an uploaded file
+export const FILE_ITEM_TYPES = ["file", "image"] as const;
+export type UploadItemType = (typeof FILE_ITEM_TYPES)[number];
+
+export function isFileItemType(typeName: string): typeName is UploadItemType {
+  return FILE_ITEM_TYPES.some((name) => name === typeName);
+}
+
+// Route that streams the item's file; add ?download to save it instead of showing it
+export function getItemFileUrl(itemId: string): string {
+  return `/api/items/${encodeURIComponent(itemId)}/file`;
+}
 
 // System type names are singular in the database ("snippet"); slugs are plural ("snippets")
 export function getItemTypeSlug(typeName: string): string {
