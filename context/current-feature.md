@@ -1,34 +1,18 @@
-# Current Feature: Markdown Editor
+# Current Feature
 
-Add a Markdown editor component for notes and prompts with Write/Preview tabs and proper dark theme styling.
+<!-- Feature name and short description -->
 
 ## Status
 
-In Progress
+<!-- Not Started | In Progress | Completed -->
 
 ## Goals
 
-- Create a `MarkdownEditor` component with a tabbed interface (Write/Preview)
-- Replace the Textarea with `MarkdownEditor` for the content of notes and prompts only; snippets and commands keep `CodeEditor`, unchanged
-- Render with `react-markdown` and `remark-gfm` (GitHub Flavored Markdown)
-- Support edit mode (Write tab by default, Preview available) and readonly mode (Preview tab only)
-- Copy button in the header, same style as `CodeEditor`
-- Match the existing dark theme: `bg-[#1e1e1e]` container, `bg-[#2d2d2d]` header
-- Fluid height up to 400px, matching `CodeEditor`
-- Style the preview through a custom CSS class (e.g. `.markdown-preview`):
-  - Headings (h1-h6) visually distinct in size and weight
-  - Code blocks with a dark background and monospace font; inline code with a subtle background highlight
-  - Ordered and unordered lists with proper indentation and markers
-  - Blockquotes with a left border accent
-  - Links in blue with a hover state
-  - Tables with borders and a header background
-- Use it for note and prompt content in the New Item dialog, the item drawer's edit mode, and (readonly) the item drawer's view mode
+<!-- Goals and requirements -->
 
 ## Notes
 
-- Spec: `context/features/markdown-editor-spec.md`
-- The spec's `NewItemDialog` is `CreateItemDialog` in this codebase; it shares its fields with the drawer's edit form through `ItemFormFields`, so one change there covers both
-- New dependencies: `react-markdown`, `remark-gfm`
+<!-- Any extra notes -->
 
 ## History
 
@@ -63,3 +47,4 @@ In Progress
 - **Item Create** — The top bar's "New Item" button opens a dialog (`CreateItemDialog` in `src/components/items/`, shadcn Dialog) with a type selector (`ItemTypeSelector`, radio buttons for snippet, prompt, command, note and link from `CREATABLE_ITEM_TYPES` in `lib/constants/item-types.ts`; snippet by default, file and image left out until uploads exist) and the fields of the chosen type; Create stays disabled until there is a title (and a URL for links), an error toast keeps the dialog open, and success closes it with an "Item created" toast and `router.refresh()`; the fields live in `ItemFormFields`, now shared with the drawer's edit form; `createItem(data)` in `src/actions/items.ts` checks the session, validates with `createItemSchema` (`src/lib/validations/items.ts`, a union by type that drops fields the type doesn't have, rejects other types and requires an http/https URL for links) and returns `{ success, data, error }`; `createItem(userId, data)` in `src/lib/db/items.ts` looks up the system type, sets `contentType` (URL for links, otherwise TEXT) and connects or creates the tags; no schema change; content can be blank; 16 new unit tests; fields per type, keyboard type selection, invalid URL, creating a note and a link, double click, tags, reset on reopen, mobile layout and editing in the drawer tested in the browser, creating snippets, prompts and commands only in unit tests. Closing the dialog discards the input without a warning, and the drawer's edit form still allows blanking a link's URL. `next start` loads `.env.production` (production database): use `node --env-file=.env node_modules/next/dist/bin/next start` to test a build locally (Completed)
 - **Code Editor** — Snippets and commands use a Monaco editor (`@monaco-editor/react`) in the New Item dialog, the drawer's edit form and, read-only, the drawer's view mode; prompts and notes keep the Textarea; `CodeEditor` in `src/components/items/` (read-only without `onChange`) has a `devstash-dark` theme, macOS window dots, the language and a copy button in the header, and a height that follows the content up to 400px (160px minimum while editing) with a slim dark scrollbar; `getEditorLanguage` in `src/lib/editor-language.ts` maps free-text languages (`ts`, `bash`, `c#`) to Monaco's ids, unknown ones show as plain text; `copyToClipboard` in `src/lib/clipboard.ts` is shared with the drawer's Copy button; while editing, Monaco owns the text (`defaultValue`), because passing `value` back dropped characters typed quickly; line endings are forced to LF; autocomplete, hovers and error underlines are off, as their popups would be cut off in the dialog and drawer. Also a type-specific button ("New Command") on each `/items/[type]` page that opens the dialog with that type preselected (`forType` prop on `CreateItemDialog`), not on files and images; 12 new unit tests; view, copy, create, edit, type switching, preselection, find box and mobile layout tested in the browser. Monaco loads from the jsDelivr CDN: if that is blocked, code stays readable but can't be entered or edited. Tab indents while editing (Ctrl+M switches that off), with no hint on screen. The top bar is wider than the screen on mobile, and the dialog and drawer still have the browser's light scrollbar (Completed)
 - **Fix: Dark Scrollbars** — `color-scheme: dark` and a gray `scrollbar-color` set on `.dark` in `src/app/globals.css`, so the New Item dialog, item drawer, sidebar and every other scroll area no longer show the browser's light scrollbar; dialog and drawer checked in the browser (Completed)
+- **Markdown Editor** — Notes and prompts use `MarkdownEditor` (`src/components/items/`) in the New Item dialog, the drawer's edit form (both through `ItemFormFields`) and, read-only, the drawer's view mode; snippets and commands keep `CodeEditor`; Write and Preview tabs (shadcn Tabs added), opening on Write, with only Preview when read-only (no `onChange`); copy button in the header, height follows the content up to 400px (160px minimum while editing); rendered with `react-markdown` and `remark-gfm`, styled by `.markdown-preview` in `src/app/globals.css` (headings, lists, task lists, code, blockquotes, links, tables); links open in a new tab, footnote links scroll inside the preview because following the hash would close the drawer; HTML in the content shows as plain text and `javascript:` links are neutralised; no new unit tests (components only); create, view, edit, copy, tab and type switching, footnotes, wide tables and code, and mobile layout tested in the browser. The spec's colors (`#1e1e1e`, `#2d2d2d`) are lighter than `CodeEditor`'s near-black. Preview joins single line breaks into one paragraph (standard Markdown; `remark-breaks` would keep them), and code blocks have no syntax highlighting. Clicking a malformed `#` link (`#%FF`) logs a harmless `URIError` (Completed)
