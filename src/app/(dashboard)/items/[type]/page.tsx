@@ -3,11 +3,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import {
+  CREATABLE_ITEM_TYPES,
   getItemTypeLabel,
   getItemTypeName,
   getItemTypeSlug,
   SYSTEM_ITEM_TYPE_ORDER,
 } from "@/lib/constants/item-types";
+import { CreateItemDialog } from "@/components/items/CreateItemDialog";
 import { ItemsGrid, ItemsGridSkeleton } from "@/components/items/ItemsGrid";
 
 export function generateStaticParams() {
@@ -37,12 +39,17 @@ function ItemsContent({ slug }: { slug: string }) {
   if (!typeName) notFound();
 
   const label = getItemTypeLabel(typeName);
+  // Undefined for files and images, which can't be created until uploads exist
+  const creatableType = CREATABLE_ITEM_TYPES.find(({ name }) => name === typeName)?.name;
 
   return (
     <>
-      <header>
-        <h1 className="text-3xl font-semibold tracking-tight">{label}</h1>
-        <p className="mt-1 text-muted-foreground">All your saved {label.toLowerCase()}</p>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-semibold tracking-tight">{label}</h1>
+          <p className="mt-1 text-muted-foreground">All your saved {label.toLowerCase()}</p>
+        </div>
+        {creatableType && <CreateItemDialog forType={creatableType} />}
       </header>
 
       <Suspense fallback={<ItemsGridSkeleton />}>

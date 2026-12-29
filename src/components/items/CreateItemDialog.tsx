@@ -30,10 +30,16 @@ const EMPTY_VALUES: ItemFormValues = {
   tags: "",
 };
 
-export function CreateItemDialog() {
+interface CreateItemDialogProps {
+  // Preselects the type and names it on the button; the type can still be changed in the dialog
+  forType?: CreatableItemType;
+}
+
+export function CreateItemDialog({ forType }: CreateItemDialogProps) {
+  const defaultType = forType ?? "snippet";
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [type, setType] = useState<CreatableItemType>("snippet");
+  const [type, setType] = useState<CreatableItemType>(defaultType);
   const [values, setValues] = useState(EMPTY_VALUES);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -43,7 +49,7 @@ export function CreateItemDialog() {
     // Keep the dialog up while the item is being created
     if (isSaving) return;
     if (nextOpen) {
-      setType("snippet");
+      setType(defaultType);
       setValues(EMPTY_VALUES);
     }
     setOpen(nextOpen);
@@ -76,9 +82,11 @@ export function CreateItemDialog() {
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger render={<Button className="px-3" />}>
+      <DialogTrigger
+        render={<Button variant={forType ? "outline" : "default"} className="px-3" />}
+      >
         <Plus />
-        New Item
+        <span className="capitalize">New {forType ?? "item"}</span>
       </DialogTrigger>
       <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col sm:max-w-lg">
         <DialogHeader>
