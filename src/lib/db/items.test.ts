@@ -54,6 +54,16 @@ describe("list and count queries only read the given user's items", () => {
     );
   });
 
+  it("getItemsByType returns the file name and size", async () => {
+    const file = { id: "item-1", title: "Q3 budget", fileName: "export-2.csv", fileSize: 42 };
+    findMany.mockResolvedValue([{ ...file, itemType: { name: "file", icon: "File" }, tags: [] }]);
+
+    expect(await getItemsByType("user-1", "file")).toEqual([
+      { ...file, type: { name: "file", icon: "File" }, tags: [] },
+    ]);
+    expect(findMany.mock.calls[0][0].select).toMatchObject({ fileName: true, fileSize: true });
+  });
+
   it("getItemStats", async () => {
     count.mockResolvedValueOnce(18).mockResolvedValueOnce(3);
 

@@ -1,18 +1,30 @@
-# Current Feature
+# Current Feature: File List View
 
-<!-- Feature name and short description -->
+Show `/items/files` as a single-column list (like Google Drive or Dropbox) instead of grid cards.
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- `/items/files` uses a single-column list layout with rows
+- Each row shows a file icon (by extension), file name, file size, upload date and download button
+- Rows highlight on hover
+- Clicking a row opens the item drawer
+- The download button downloads the file directly, without opening the drawer
+- Responsive: the info stacks vertically on mobile
 
 ## Notes
 
-<!-- Any extra notes -->
+- Spec: `context/features/file-display-spec.md`
+- Other item types keep their current layout
+- `ItemsGrid` already picks the card and grid by type (images use the gallery), so the file list and its skeleton fit there
+- List queries don't return `fileName` and `fileSize` yet, only `getItemDetail` does: `getItemsByType` needs them (`src/lib/db/items.ts`)
+- Reuse `GET /api/items/[id]/file?download` for the download, and `formatFileSize` and `getFileExtension` from `src/lib/uploads.ts`
+- Allowed file extensions: pdf, txt, md, json, yaml, yml, xml, csv, toml, ini
+- `ItemDrawerTrigger` covers the whole row with its `::after`, so the download button has to sit above it; as a sibling of the trigger it needs no `stopPropagation`
+- Decided: the row shows the file name, with the item's title below it in smaller text when it differs
 
 ## History
 

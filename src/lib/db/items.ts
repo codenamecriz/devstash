@@ -20,6 +20,9 @@ export interface ItemSummary {
   isFavorite: boolean;
   isPinned: boolean;
   createdAt: Date;
+  // Only set for files and images
+  fileName: string | null;
+  fileSize: number | null;
   type: { name: string; icon: string };
   tags: string[];
 }
@@ -27,8 +30,6 @@ export interface ItemSummary {
 export interface ItemDetail extends ItemSummary {
   content: string | null;
   url: string | null;
-  fileName: string | null;
-  fileSize: number | null;
   language: string | null;
   updatedAt: Date;
   collections: { id: string; name: string }[];
@@ -69,6 +70,8 @@ const itemSummarySelect = {
   isFavorite: true,
   isPinned: true,
   createdAt: true,
+  fileName: true,
+  fileSize: true,
   itemType: { select: { name: true, icon: true } },
   tags: { select: { name: true }, orderBy: { name: "asc" } },
 } as const;
@@ -77,8 +80,6 @@ const itemDetailSelect = {
   ...itemSummarySelect,
   content: true,
   url: true,
-  fileName: true,
-  fileSize: true,
   language: true,
   updatedAt: true,
   collections: {
