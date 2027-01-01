@@ -2,6 +2,7 @@ import { getItemTypeLabel } from "@/lib/constants/item-types";
 import { getItemsByType } from "@/lib/db/items";
 import { requireUserId } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import { FileRow } from "@/components/items/FileRow";
 import { ImageCard } from "@/components/items/ImageCard";
 import { ItemCard } from "@/components/items/ItemCard";
 
@@ -9,6 +10,9 @@ import { ItemCard } from "@/components/items/ItemCard";
 const GRID_CLASSES = "grid gap-4 md:@xl:grid-cols-2";
 // Images: one, two or three columns, depending on the width of the content area
 const IMAGE_GRID_CLASSES = "grid gap-4 @md:grid-cols-2 @2xl:grid-cols-3";
+// Files: a single list; the rows round their own corners, as clipping would cut off the focus ring
+const FILE_LIST_CLASSES =
+  "divide-y rounded-xl border bg-card *:first:rounded-t-[calc(var(--radius-xl)-1px)] *:last:rounded-b-[calc(var(--radius-xl)-1px)]";
 
 interface ItemsGridProps {
   typeName: string;
@@ -26,6 +30,16 @@ export async function ItemsGrid({ typeName }: ItemsGridProps) {
     );
   }
 
+  if (typeName === "file") {
+    return (
+      <div className={FILE_LIST_CLASSES}>
+        {items.map((item) => (
+          <FileRow key={item.id} item={item} />
+        ))}
+      </div>
+    );
+  }
+
   const isGallery = typeName === "image";
   const Card = isGallery ? ImageCard : ItemCard;
 
@@ -40,6 +54,16 @@ export async function ItemsGrid({ typeName }: ItemsGridProps) {
 
 // Without a type (not known yet) it shows the regular cards
 export function ItemsGridSkeleton({ typeName }: Partial<ItemsGridProps>) {
+  if (typeName === "file") {
+    return (
+      <div className={cn(FILE_LIST_CLASSES, "animate-pulse")}>
+        {Array.from({ length: 6 }, (_, i) => (
+          <div key={i} className="h-16" />
+        ))}
+      </div>
+    );
+  }
+
   const isGallery = typeName === "image";
 
   return (
