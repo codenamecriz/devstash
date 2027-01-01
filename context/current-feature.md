@@ -1,26 +1,18 @@
-# Current Feature: Image Gallery View
+# Current Feature
+
+<!-- Feature name and short description -->
 
 ## Status
 
-In Progress
+<!-- Not Started | In Progress | Completed -->
 
 ## Goals
 
-- Create an image thumbnail card that replaces the regular item card for images
-- Show images in a grid/gallery with 3 columns
-- Display each thumbnail at a 16:9 aspect ratio (`aspect-video`)
-- Use `object-cover` so the image fills the card (may crop edges)
-- Subtle hover zoom effect (5% scale with a 300ms transition)
+<!-- Goals and requirements -->
 
 ## Notes
 
-- Spec: `context/features/image-display-spec.md`
-
-From the current code (not in the spec):
-
-- Applies to `/items/images`; `ItemsGrid` renders `ItemCard` for every type today, and the other types keep it
-- Thumbnails load from `GET /api/items/[id]/file` (`getItemFileUrl`), which needs the user's session, so `next/image` can't optimize them; it serves the full-size file (up to 5 MB) with `no-store`, so lazy loading matters
-- Clicking a card should still open the item drawer (`ItemDrawerTrigger`)
+<!-- Any extra notes -->
 
 ## History
 
@@ -57,3 +49,4 @@ From the current code (not in the spec):
 - **Fix: Dark Scrollbars** — `color-scheme: dark` and a gray `scrollbar-color` set on `.dark` in `src/app/globals.css`, so the New Item dialog, item drawer, sidebar and every other scroll area no longer show the browser's light scrollbar; dialog and drawer checked in the browser (Completed)
 - **Markdown Editor** — Notes and prompts use `MarkdownEditor` (`src/components/items/`) in the New Item dialog, the drawer's edit form (both through `ItemFormFields`) and, read-only, the drawer's view mode; snippets and commands keep `CodeEditor`; Write and Preview tabs (shadcn Tabs added), opening on Write, with only Preview when read-only (no `onChange`); copy button in the header, height follows the content up to 400px (160px minimum while editing); rendered with `react-markdown` and `remark-gfm`, styled by `.markdown-preview` in `src/app/globals.css` (headings, lists, task lists, code, blockquotes, links, tables); links open in a new tab, footnote links scroll inside the preview because following the hash would close the drawer; HTML in the content shows as plain text and `javascript:` links are neutralised; no new unit tests (components only); create, view, edit, copy, tab and type switching, footnotes, wide tables and code, and mobile layout tested in the browser. The spec's colors (`#1e1e1e`, `#2d2d2d`) are lighter than `CodeEditor`'s near-black. Preview joins single line breaks into one paragraph (standard Markdown; `remark-breaks` would keep them), and code blocks have no syntax highlighting. Clicking a malformed `#` link (`#%FF`) logs a harmless `URIError` (Completed)
 - **File Upload with Cloudflare R2** — Files (10 MB) and images (5 MB) can be created from the New Item dialog and the "New File"/"New Image" buttons; `@aws-sdk/client-s3` client in `src/lib/r2.ts` (`R2_*` env variables, clear error when missing); `POST /api/upload` checks the session, size and type, stores the file under `<userId>/<type>/<uuid>.<ext>` and returns the key, then `createItem` checks that the key belongs to the user and reads the name and size from R2 rather than from the client; `fileUrl` holds the R2 key, not a public URL (`R2_PUBLIC_URL` is unused), no migration; `FileUpload` (`src/components/items/`) with drag-and-drop, also to replace the chosen file, `ImagePreview` or file info and a progress bar (`uploadFile` in `src/lib/upload-file.ts`, XMLHttpRequest); the upload only starts on Create, and files dropped elsewhere on the page are ignored while the form is open; rules in `src/lib/uploads.ts` go by extension, with the browser's MIME type only as an extra check because it is often empty or generic; `GET /api/items/[id]/file` streams the user's own file (images inline, `?download` or any other file as attachment, `no-store`, `nosniff` and a sandbox CSP so SVG scripts can't run); the drawer previews images, shows name and size and has Download in place of Copy (icon only on phones); deleting an item deletes its file, and deleting an account deletes everything under the user's prefix, including uploads that never became items; R2 delete failures are only logged. Toasts are also larger, with colored icon badges and borders (`src/components/ui/sonner.tsx`). New unit tests for the upload rules, R2 helpers, item actions and queries, and account deletion; create, preview, progress, 10 MB round trip, download, edit, delete, rejected files, signed-out access, SVG scripts, mobile layout and account deletion tested in the browser against R2 on a production build; drops only with simulated events, and another user's file only in unit tests. Before launch: uploads have no rate limit, and a deleted account still signed in elsewhere can keep uploading. Before deploying to Vercel: request bodies over about 4.5 MB are rejected there, so larger files need direct uploads with signed URLs. A connection lost between upload and create leaves the file in R2 until the account is deleted, reseeding leaves the demo user's files there, and dropping several files uses only the first (Completed)
+- **Image Gallery View** — `/items/images` shows a gallery of thumbnail cards instead of the regular item cards; `ImageCard` (`src/components/items/`, server component) has a 16:9 `object-cover` thumbnail that zooms 5% over 300ms on hover, with the title, pin and favorite markers and date below (description and tags only in the drawer), and the whole card opens the item drawer; `ImageThumbnail` (client) loads lazily from `GET /api/items/[id]/file` and shows a broken image icon on failure; `ItemsGrid` picks the card and grid by type (container queries: three columns from a 1024px window with the sidebar open, two on tablets, one on phones) and `ItemsGridSkeleton` takes an optional `typeName` for the gallery layout; other types unchanged; no new unit tests (components only); columns, cropping of wide, tall and tiny images, zoom, long titles, opening the drawer and failed images tested in the browser on a production build, pin and favorite markers on image cards untested (no image has them). Each thumbnail downloads the full image (up to 5 MB) on every visit, as there are no smaller versions and the file route sends `no-store`: worth fixing before large galleries. Testing a build locally also needs `AUTH_TRUST_HOST=true`, otherwise sign-in fails with `UntrustedHost` (Completed)
