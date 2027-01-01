@@ -1,18 +1,26 @@
-# Current Feature
-
-<!-- Feature name and short description -->
+# Current Feature: Image Gallery View
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- Create an image thumbnail card that replaces the regular item card for images
+- Show images in a grid/gallery with 3 columns
+- Display each thumbnail at a 16:9 aspect ratio (`aspect-video`)
+- Use `object-cover` so the image fills the card (may crop edges)
+- Subtle hover zoom effect (5% scale with a 300ms transition)
 
 ## Notes
 
-<!-- Any extra notes -->
+- Spec: `context/features/image-display-spec.md`
+
+From the current code (not in the spec):
+
+- Applies to `/items/images`; `ItemsGrid` renders `ItemCard` for every type today, and the other types keep it
+- Thumbnails load from `GET /api/items/[id]/file` (`getItemFileUrl`), which needs the user's session, so `next/image` can't optimize them; it serves the full-size file (up to 5 MB) with `no-store`, so lazy loading matters
+- Clicking a card should still open the item drawer (`ItemDrawerTrigger`)
 
 ## History
 

@@ -51,7 +51,7 @@ function ItemsContent({ slug }: { slug: string }) {
         {creatableType && <CreateItemDialog forType={creatableType} />}
       </header>
 
-      <Suspense fallback={<ItemsGridSkeleton />}>
+      <Suspense fallback={<ItemsGridSkeleton typeName={typeName} />}>
         <ItemsGrid typeName={typeName} />
       </Suspense>
     </>
