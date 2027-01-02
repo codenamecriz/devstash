@@ -1,7 +1,7 @@
 import { Calendar, FolderOpen } from "lucide-react";
 
 import type { ItemDetailJson } from "@/types/items";
-import { FileInfo } from "@/components/items/FileUpload";
+import { FileInfo } from "@/components/items/FileInfo";
 import { Badge } from "@/components/ui/badge";
 
 const DATE_FORMAT = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
