@@ -1,27 +1,18 @@
-# Current Feature: Item Form Refactor
+# Current Feature
 
-Split the New Item dialog and file upload into smaller pieces, and share the saving logic between creating, editing and deleting items. No visible changes.
+<!-- Feature name and short description -->
 
 ## Status
 
-In Progress
+<!-- Not Started | In Progress | Completed -->
 
 ## Goals
 
-- Add a `useItemMutation` hook in `src/hooks/` for the steps that creating, editing and deleting repeat: pending state, calling the action, success and error toasts, and refreshing the page
-- Use it in `CreateItemDialog`, `ItemDrawerEditForm` and `DeleteItemDialog`
-- Move the form state, upload and submit logic out of `CreateItemDialog` into a `useCreateItemForm` hook, leaving mostly layout
-- Split `FileUpload`: drag-and-drop handling into a `useFileDrop` hook, the chosen file box into `SelectedFile`, and `FileInfo` into its own file, as the drawer uses it too
-- Aim for functions under 50 lines where it makes sense, without splitting markup just to reach the number
+<!-- Goals and requirements -->
 
 ## Notes
 
-- From the code review on 2027-01-02, items 1–3. `useItemMutation` comes first because it makes the dialog smaller.
-- Must stay the same: toast messages, dialogs staying open and disabled while saving, a failed save keeping what was typed, and the form resetting when reopened.
-- Files still upload only on Create, changing the type still clears the chosen file, and files dropped outside the upload area are still ignored.
-- Not included: upload cancel and timeout (audit finding), and making Favorite and Pin work. Both become easier afterwards.
-- No changes to server actions, no schema change or migration. No new unit tests, as only hooks and components change.
-- Browser check: create, edit and delete items, including failed requests; upload a file and an image by clicking and by dropping; replace, remove and reject files; upload progress; mobile layout. Test uploads go to R2 under a temporary account and are removed with it.
+<!-- Any extra notes -->
 
 ## History
 
@@ -64,3 +55,4 @@ In Progress
 - **Audit Quick Wins** — Low-risk fixes from a code-scanner audit: `getSafeCallbackUrl` parses the path like a browser and rejects ones that resolve off-site (`/.//evil.example`); `changePassword` is rate limited per user (5/15m, toast when blocked); new passwords are limited to 72 bytes, which is all bcrypt reads, instead of 72 characters (signing in has no such limit, so existing passwords keep working); `error.tsx` in `(auth)`, `(dashboard)` and the app root (for errors in the layouts, e.g. signing out from the sidebar) show `ErrorMessage` (`src/components/shared/`) with a "Try again" button; the delete account dialog shows an error when the request fails (`unstable_rethrow` lets the success redirect through); new unit tests; all of it tested in Chromium on a production build with temporary accounts, since deleted. A failed sign-in request shows the error page, so what was typed is lost (Completed)
 - **Audit Cleanup** — Follow-up to the same audit, no visible changes apart from an editor skeleton: `CodeEditor` and `MarkdownEditor` load with `next/dynamic` through `src/components/items/LazyEditors.tsx` only when shown (import them from there), so dashboard pages load about 54 KB less compressed JavaScript (339 to 285 KB); `FormField` and `FormError` moved to `src/components/shared/FormField.tsx` with a new `FormSuccess`, while `AuthFormSkeleton` stays in `src/components/auth/`; shared `StatCard` for the dashboard and profile; `errorResponse` in `src/lib/api-response.ts` used by the API routes; 1 new unit test; creating, previewing, editing and viewing items, stat cards, messages and API errors tested in Chromium on a production build. An editor that fails to load (e.g. offline) should end on the error page and may need a reload, untested. Left from the audit: demo login created by the seed, item length limits, field checks per type in `updateItem`, unique `fileUrl`, tag creation race, upload cancel/timeout, UTC dates, collection type counts and list indexes (Completed)
 - **Shared Auth and Query Utilities** — Duplicated code moved into shared utilities, no visible changes: `getFieldErrors` (`src/lib/validations/field-errors.ts`, first message per field) used by `changePassword`, `resetPassword` and `RegisterForm`; `replaceToken` and `hasRecentToken` (60s cooldown) in `src/lib/tokens.ts` shared by email verification and password reset; `buildActionEmail` (`src/lib/email-template.ts`) for both emails, which puts values into the HTML unescaped, so never pass it user input; `getProfile` uses `getSystemItemTypes` for its counts; no migration; 34 new unit tests, with the token, reset and profile tests written first and passing on the old code too, and both emails identical before and after; registration, forgot/reset/change password, verification, reused links, cross-use of the two token kinds and profile counts tested in Chromium on a production build against the dev database (links created directly, email delivery untested). Left from the same review: a `useItemMutation` hook for creating, editing and deleting items, then splitting `CreateItemDialog` and `FileUpload` (Completed)
+- **Item Form Refactor** — No visible changes: `useItemMutation` (`src/hooks/`: pending state, success and error toasts, `router.refresh()`) shared by creating, editing and deleting items, and meant for Favorite and Pin later; the New Item dialog's state, upload and submit logic moved to `useCreateItemForm`, leaving `CreateItemDialog` as layout (122 to 52 lines); `FileUpload` split into `useFileDrop` (drag-and-drop, ignoring files dropped elsewhere), `SelectedFile` (preview, remove, progress) and `FileInfo` (also used by the drawer); no server action or schema changes, no new unit tests (hooks and components only); creating, editing and deleting with failed requests and retries, the dialog staying open while saving and resetting on reopen, choosing, dropping, replacing, removing and rejecting files, upload progress and mobile layout tested in Chromium on a production build with a temporary account, since deleted; drops only with simulated events, Firefox and Safari untested (Completed)
