@@ -1,17 +1,14 @@
-# Current Feature: Audit Cleanup
+# Current Feature
 
-Lazy-loaded editors and duplicate code removed, from the code-scanner audit.
+<!-- Feature name and short description -->
 
 ## Status
 
-In Progress
+<!-- Not Started | In Progress | Completed -->
 
 ## Goals
 
-- The Markdown and code editors load only when shown, with a skeleton, instead of on every dashboard page
-- `FormField` and `FormError` move to `src/components/shared/`, as the item and profile forms use them too
-- Duplicates removed: success message (`FormSuccess`), stat card (`StatCard`) and the API routes' `errorResponse`
-- No visible changes apart from the editor skeleton
+<!-- Goals and requirements -->
 
 ## Notes
 
@@ -56,3 +53,4 @@ In Progress
 - **File List View** — `/items/files` shows a single-column list of rows (like Google Drive) instead of the regular item cards; `FileRow` (`src/components/items/`, server component) has an icon by extension (`getFileIcon` in `src/lib/file-icons.ts`), the file name with the item title below it in smaller text when it differs, pin and favorite markers, size, upload date and a download button (`GET /api/items/[id]/file?download`); rows highlight on hover and the whole row opens the item drawer, while the download button sits above the row's trigger and so needs no `stopPropagation`; `ItemDrawerTrigger` takes an optional `label` to show instead of the title; name, title, size and date stack vertically when the content area is narrow (container query); `fileName` and `fileSize` moved from `ItemDetail` to `ItemSummary`, so every item list returns them, no migration; `ItemsGrid` and `ItemsGridSkeleton` have a files layout, other types unchanged; 6 new unit tests; icons, long names, hover, download, opening the drawer and mobile layout tested in the browser on the dev server with a temporary account (since deleted), pin and favorite markers on rows untested (no test file had them). Descriptions and tags of files now only show in the drawer, and dates show no year, as elsewhere in the app (Completed)
 - **Quick Copy on Item Cards** — Item cards (`/items/[type]`) and dashboard item rows have a copy icon (`CopyItemButton` in `src/components/items/`) that copies the item's content, or the URL for links, with a toast and without opening the drawer; not on files and images, which have no text (file rows keep their download button); lists don't load content, so `copyItemToClipboard` in `src/lib/clipboard.ts` fetches `GET /api/items/[id]` on click and hands the clipboard the pending text, because Safari refuses a write that starts after a request; empty items and failed requests show an error toast; 6 new unit tests; dashboard, snippets, links, a failed request, opening the drawer and mobile layout tested in Chromium on the dev server, Safari and Firefox untested (Completed)
 - **Audit Quick Wins** — Low-risk fixes from a code-scanner audit: `getSafeCallbackUrl` parses the path like a browser and rejects ones that resolve off-site (`/.//evil.example`); `changePassword` is rate limited per user (5/15m, toast when blocked); new passwords are limited to 72 bytes, which is all bcrypt reads, instead of 72 characters (signing in has no such limit, so existing passwords keep working); `error.tsx` in `(auth)`, `(dashboard)` and the app root (for errors in the layouts, e.g. signing out from the sidebar) show `ErrorMessage` (`src/components/shared/`) with a "Try again" button; the delete account dialog shows an error when the request fails (`unstable_rethrow` lets the success redirect through); new unit tests; all of it tested in Chromium on a production build with temporary accounts, since deleted. A failed sign-in request shows the error page, so what was typed is lost (Completed)
+- **Audit Cleanup** — Follow-up to the same audit, no visible changes apart from an editor skeleton: `CodeEditor` and `MarkdownEditor` load with `next/dynamic` through `src/components/items/LazyEditors.tsx` only when shown (import them from there), so dashboard pages load about 54 KB less compressed JavaScript (339 to 285 KB); `FormField` and `FormError` moved to `src/components/shared/FormField.tsx` with a new `FormSuccess`, while `AuthFormSkeleton` stays in `src/components/auth/`; shared `StatCard` for the dashboard and profile; `errorResponse` in `src/lib/api-response.ts` used by the API routes; 1 new unit test; creating, previewing, editing and viewing items, stat cards, messages and API errors tested in Chromium on a production build. An editor that fails to load (e.g. offline) should end on the error page and may need a reload, untested. Left from the audit: demo login created by the seed, item length limits, field checks per type in `updateItem`, unique `fileUrl`, tag creation race, upload cancel/timeout, UTC dates, collection type counts and list indexes (Completed)
