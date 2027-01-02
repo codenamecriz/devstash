@@ -1,14 +1,19 @@
-# Current Feature
+# Current Feature: Audit Quick Wins
 
-<!-- Feature name and short description -->
+Low-risk security and error handling fixes from the code-scanner audit.
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- `getSafeCallbackUrl` rejects paths that browsers resolve off-site (e.g. `/.//evil.example`)
+- Changing a password is rate limited per user
+- New passwords are limited to 72 bytes (what bcrypt reads) instead of 72 characters; existing logins keep working
+- Error pages replace the blank failure screen when a request or page fails
+- The delete account dialog shows an error when the request fails
+- Fix the comment typo in `ImageThumbnail.tsx`
 
 ## Notes
 

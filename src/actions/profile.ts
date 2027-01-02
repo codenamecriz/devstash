@@ -2,6 +2,7 @@
 
 import { auth, signOut } from "@/auth";
 import { changeUserPassword, deleteUserAccount } from "@/lib/account";
+import { checkRateLimit, getRateLimitMessage, getRetryAfterSeconds } from "@/lib/rate-limit";
 import { changePasswordSchema, deleteAccountSchema } from "@/lib/validations/auth";
 
 export type ChangePasswordField = "currentPassword" | "password" | "confirmPassword";
@@ -10,6 +11,7 @@ export interface ChangePasswordState {
   success: boolean;
   data?: { message: string };
   error?: string;
+  rateLimitError?: string;
   fieldErrors?: Partial<Record<ChangePasswordField, string>>;
 }
 
@@ -44,6 +46,13 @@ export async function changePassword(
       if (isChangePasswordField(field) && !fieldErrors[field]) fieldErrors[field] = issue.message;
     }
     return { success: false, fieldErrors };
+  }
+
+  // Per user, so a hijacked session can't be used to guess the current password
+  const limit = await checkRateLimit("changePassword", session.user.id);
+  if (!limit.success) {
+    const rateLimitError = getRateLimitMessage(getRetryAfterSeconds(limit.reset));
+    return { success: false, rateLimitError };
   }
 
   try {

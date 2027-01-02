@@ -2,14 +2,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { changePassword, deleteAccount } from "@/actions/profile";
 import { changeUserPassword, deleteUserAccount } from "@/lib/account";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 const { auth, signOut } = vi.hoisted(() => ({ auth: vi.fn(), signOut: vi.fn() }));
 
 vi.mock("@/auth", () => ({ auth, signOut }));
 vi.mock("@/lib/account", () => ({ changeUserPassword: vi.fn(), deleteUserAccount: vi.fn() }));
+vi.mock("@/lib/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/rate-limit")>()),
+  checkRateLimit: vi.fn(),
+}));
 
 beforeEach(() => {
   auth.mockResolvedValue({ user: { id: "user-1" } });
+  vi.mocked(checkRateLimit).mockResolvedValue({ success: true, remaining: 4, reset: 0 });
 });
 
 describe("changePassword", () => {
@@ -68,6 +74,21 @@ describe("changePassword", () => {
       success: false,
       fieldErrors: { currentPassword: "Current password is incorrect" },
     });
+  });
+
+  it("blocks the user after too many attempts, before checking the password", async () => {
+    vi.mocked(checkRateLimit).mockResolvedValue({
+      success: false,
+      remaining: 0,
+      reset: Date.now() + 60_000,
+    });
+
+    expect(await submit()).toEqual({
+      success: false,
+      rateLimitError: expect.stringContaining("Too many attempts"),
+    });
+    expect(checkRateLimit).toHaveBeenCalledExactlyOnceWith("changePassword", "user-1");
+    expect(changeUserPassword).not.toHaveBeenCalled();
   });
 
   it("refuses accounts without a password", async () => {

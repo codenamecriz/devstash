@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { Trash2 } from "lucide-react";
 
 import { deleteAccount } from "@/actions/profile";
@@ -43,8 +44,14 @@ export function DeleteAccountDialog() {
 
     startDelete(async () => {
       // On success the action signs out and redirects, so only failures come back
-      const result = await deleteAccount(confirmation);
-      if (!result.success) setError(result.error);
+      try {
+        const result = await deleteAccount(confirmation);
+        if (!result.success) setError(result.error);
+      } catch (error) {
+        // The redirect after a successful delete also arrives as an error
+        unstable_rethrow(error);
+        setError("Something went wrong. Please try again.");
+      }
     });
   }
 

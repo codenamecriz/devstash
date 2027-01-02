@@ -20,6 +20,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { useRateLimitToast } from "@/hooks/useRateLimitToast";
 import { useSubmitWithoutReset } from "@/hooks/useSubmitWithoutReset";
 
 const INITIAL_STATE: ChangePasswordState = { success: false };
@@ -98,6 +99,7 @@ function ChangePasswordForm({ onSuccess }: ChangePasswordFormProps) {
     },
     INITIAL_STATE,
   );
+  useRateLimitToast(state);
   const handleSubmit = useSubmitWithoutReset(formAction);
 
   return (

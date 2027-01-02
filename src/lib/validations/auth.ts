@@ -2,13 +2,17 @@ import { z } from "zod";
 
 export const PASSWORD_MIN_LENGTH = 8;
 export const BCRYPT_SALT_ROUNDS = 12;
+// bcrypt ignores everything after this; accented letters and emoji take more than one byte
+const PASSWORD_MAX_BYTES = 72;
 
 const email = z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address"));
 
 const newPassword = z
   .string()
   .min(PASSWORD_MIN_LENGTH, `Password must be at least ${PASSWORD_MIN_LENGTH} characters`)
-  .max(72, "Password must be at most 72 characters");
+  .refine((value) => new TextEncoder().encode(value).length <= PASSWORD_MAX_BYTES, {
+    message: `Password is too long. Use at most ${PASSWORD_MAX_BYTES} characters, or fewer with accents or emoji.`,
+  });
 
 function passwordsMatch(data: { password: string; confirmPassword: string }) {
   return data.password === data.confirmPassword;
