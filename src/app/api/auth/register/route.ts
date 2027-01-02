@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { Prisma } from "@/generated/prisma/client";
+import { errorResponse } from "@/lib/api-response";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rate-limit";
 import { BCRYPT_SALT_ROUNDS, registerSchema } from "@/lib/validations/auth";
@@ -20,10 +21,6 @@ interface RegisterResult {
 type RegisterResponse =
   | { success: true; data: RegisterResult; error?: never }
   | { success: false; data?: never; error: string };
-
-function errorResponse(error: string, status: number) {
-  return Response.json({ success: false, error } satisfies RegisterResponse, { status });
-}
 
 function isUniqueConstraintError(error: unknown) {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";

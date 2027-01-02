@@ -8,7 +8,7 @@ import {
   type ChangePasswordField,
   type ChangePasswordState,
 } from "@/actions/profile";
-import { FormError, FormField } from "@/components/auth/FormField";
+import { FormError, FormField } from "@/components/shared/FormField";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

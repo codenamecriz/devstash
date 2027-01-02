@@ -5,7 +5,7 @@ import Link from "next/link";
 
 import { resetPassword, type ResetPasswordState } from "@/actions/auth";
 import { Button } from "@/components/ui/button";
-import { FormError, FormField } from "@/components/auth/FormField";
+import { FormError, FormField } from "@/components/shared/FormField";
 import { useRateLimitToast } from "@/hooks/useRateLimitToast";
 import { useSubmitWithoutReset } from "@/hooks/useSubmitWithoutReset";
 

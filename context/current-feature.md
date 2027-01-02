@@ -1,6 +1,6 @@
-# Current Feature: Audit Quick Wins
+# Current Feature: Audit Cleanup
 
-Low-risk security and error handling fixes from the code-scanner audit.
+Lazy-loaded editors and duplicate code removed, from the code-scanner audit.
 
 ## Status
 
@@ -8,12 +8,10 @@ In Progress
 
 ## Goals
 
-- `getSafeCallbackUrl` rejects paths that browsers resolve off-site (e.g. `/.//evil.example`)
-- Changing a password is rate limited per user
-- New passwords are limited to 72 bytes (what bcrypt reads) instead of 72 characters; existing logins keep working
-- Error pages replace the blank failure screen when a request or page fails
-- The delete account dialog shows an error when the request fails
-- Fix the comment typo in `ImageThumbnail.tsx`
+- The Markdown and code editors load only when shown, with a skeleton, instead of on every dashboard page
+- `FormField` and `FormError` move to `src/components/shared/`, as the item and profile forms use them too
+- Duplicates removed: success message (`FormSuccess`), stat card (`StatCard`) and the API routes' `errorResponse`
+- No visible changes apart from the editor skeleton
 
 ## Notes
 
@@ -57,3 +55,4 @@ In Progress
 - **Image Gallery View** — `/items/images` shows a gallery of thumbnail cards instead of the regular item cards; `ImageCard` (`src/components/items/`, server component) has a 16:9 `object-cover` thumbnail that zooms 5% over 300ms on hover, with the title, pin and favorite markers and date below (description and tags only in the drawer), and the whole card opens the item drawer; `ImageThumbnail` (client) loads lazily from `GET /api/items/[id]/file` and shows a broken image icon on failure; `ItemsGrid` picks the card and grid by type (container queries: three columns from a 1024px window with the sidebar open, two on tablets, one on phones) and `ItemsGridSkeleton` takes an optional `typeName` for the gallery layout; other types unchanged; no new unit tests (components only); columns, cropping of wide, tall and tiny images, zoom, long titles, opening the drawer and failed images tested in the browser on a production build, pin and favorite markers on image cards untested (no image has them). Each thumbnail downloads the full image (up to 5 MB) on every visit, as there are no smaller versions and the file route sends `no-store`: worth fixing before large galleries. Testing a build locally also needs `AUTH_TRUST_HOST=true`, otherwise sign-in fails with `UntrustedHost` (Completed)
 - **File List View** — `/items/files` shows a single-column list of rows (like Google Drive) instead of the regular item cards; `FileRow` (`src/components/items/`, server component) has an icon by extension (`getFileIcon` in `src/lib/file-icons.ts`), the file name with the item title below it in smaller text when it differs, pin and favorite markers, size, upload date and a download button (`GET /api/items/[id]/file?download`); rows highlight on hover and the whole row opens the item drawer, while the download button sits above the row's trigger and so needs no `stopPropagation`; `ItemDrawerTrigger` takes an optional `label` to show instead of the title; name, title, size and date stack vertically when the content area is narrow (container query); `fileName` and `fileSize` moved from `ItemDetail` to `ItemSummary`, so every item list returns them, no migration; `ItemsGrid` and `ItemsGridSkeleton` have a files layout, other types unchanged; 6 new unit tests; icons, long names, hover, download, opening the drawer and mobile layout tested in the browser on the dev server with a temporary account (since deleted), pin and favorite markers on rows untested (no test file had them). Descriptions and tags of files now only show in the drawer, and dates show no year, as elsewhere in the app (Completed)
 - **Quick Copy on Item Cards** — Item cards (`/items/[type]`) and dashboard item rows have a copy icon (`CopyItemButton` in `src/components/items/`) that copies the item's content, or the URL for links, with a toast and without opening the drawer; not on files and images, which have no text (file rows keep their download button); lists don't load content, so `copyItemToClipboard` in `src/lib/clipboard.ts` fetches `GET /api/items/[id]` on click and hands the clipboard the pending text, because Safari refuses a write that starts after a request; empty items and failed requests show an error toast; 6 new unit tests; dashboard, snippets, links, a failed request, opening the drawer and mobile layout tested in Chromium on the dev server, Safari and Firefox untested (Completed)
+- **Audit Quick Wins** — Low-risk fixes from a code-scanner audit: `getSafeCallbackUrl` parses the path like a browser and rejects ones that resolve off-site (`/.//evil.example`); `changePassword` is rate limited per user (5/15m, toast when blocked); new passwords are limited to 72 bytes, which is all bcrypt reads, instead of 72 characters (signing in has no such limit, so existing passwords keep working); `error.tsx` in `(auth)`, `(dashboard)` and the app root (for errors in the layouts, e.g. signing out from the sidebar) show `ErrorMessage` (`src/components/shared/`) with a "Try again" button; the delete account dialog shows an error when the request fails (`unstable_rethrow` lets the success redirect through); new unit tests; all of it tested in Chromium on a production build with temporary accounts, since deleted. A failed sign-in request shows the error page, so what was typed is lost (Completed)

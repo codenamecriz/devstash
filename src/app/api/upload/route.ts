@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { errorResponse } from "@/lib/api-response";
 import { isFileItemType } from "@/lib/constants/item-types";
 import { storeFile } from "@/lib/r2";
 import { getUploadContentType, getUploadError, UPLOAD_RULES } from "@/lib/uploads";
@@ -8,10 +9,6 @@ import type { UploadResponse } from "@/types/items";
 const FORM_OVERHEAD = 64 * 1024;
 const MAX_REQUEST_SIZE =
   Math.max(...Object.values(UPLOAD_RULES).map(({ maxSize }) => maxSize)) + FORM_OVERHEAD;
-
-function errorResponse(error: string, status: number) {
-  return Response.json({ success: false, error } satisfies UploadResponse, { status });
-}
 
 // Stores the file; the item itself is created afterwards with the returned key
 export async function POST(request: Request) {

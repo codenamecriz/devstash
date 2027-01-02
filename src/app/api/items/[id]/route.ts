@@ -1,10 +1,7 @@
 import { auth } from "@/auth";
+import { errorResponse } from "@/lib/api-response";
 import { getItemDetail, type ItemDetail } from "@/lib/db/items";
 import type { ItemDetailResponse } from "@/types/items";
-
-function errorResponse(error: string, status: number) {
-  return Response.json({ success: false, error } satisfies ItemDetailResponse, { status });
-}
 
 export async function GET(_request: Request, { params }: RouteContext<"/api/items/[id]">) {
   const session = await auth();

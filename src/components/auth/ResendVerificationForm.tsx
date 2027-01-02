@@ -4,7 +4,7 @@ import { useActionState } from "react";
 
 import { resendVerification, type ResendVerificationState } from "@/actions/auth";
 import { Button } from "@/components/ui/button";
-import { FormError, FormField } from "@/components/auth/FormField";
+import { FormError, FormField, FormSuccess } from "@/components/shared/FormField";
 import { useRateLimitToast } from "@/hooks/useRateLimitToast";
 
 const INITIAL_STATE: ResendVerificationState = { success: false };
@@ -20,11 +20,7 @@ export function ResendVerificationForm({ email }: ResendVerificationFormProps) {
 
   return (
     <form action={formAction} className="grid gap-3">
-      {state.success && state.data && (
-        <p role="status" className="rounded-md bg-emerald-500/10 px-3 py-2 text-sm text-emerald-400">
-          {state.data.message}
-        </p>
-      )}
+      <FormSuccess message={state.data?.message} />
       <FormError message={state.error} />
       {email ? (
         <input type="hidden" name="email" value={email} />

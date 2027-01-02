@@ -5,7 +5,7 @@ import { unstable_rethrow } from "next/navigation";
 import { Trash2 } from "lucide-react";
 
 import { deleteAccount } from "@/actions/profile";
-import { FormError, FormField } from "@/components/auth/FormField";
+import { FormError, FormField } from "@/components/shared/FormField";
 import {
   AlertDialog,
   AlertDialogAction,

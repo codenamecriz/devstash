@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { AuthFormSkeleton } from "@/components/auth/FormField";
+import { AuthFormSkeleton } from "@/components/auth/AuthFormSkeleton";
 import { ResetPasswordForm } from "@/components/auth/ResetPasswordForm";
 import { buttonVariants } from "@/components/ui/button";
 import {

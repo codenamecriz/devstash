@@ -51,16 +51,11 @@ export function FormError({ message }: { message?: string }) {
   );
 }
 
-export function AuthFormSkeleton({ fields }: { fields: number }) {
+export function FormSuccess({ message }: { message?: string }) {
+  if (!message) return null;
   return (
-    <div className="grid gap-4" aria-hidden>
-      {Array.from({ length: fields }, (_, i) => (
-        <div key={i} className="grid gap-2">
-          <div className="h-3.5 w-20 animate-pulse rounded bg-muted" />
-          <div className="h-8 animate-pulse rounded-lg bg-muted" />
-        </div>
-      ))}
-      <div className="h-8 animate-pulse rounded-lg bg-muted" />
-    </div>
+    <p role="status" className="rounded-md bg-emerald-500/10 px-3 py-2 text-sm text-emerald-400">
+      {message}
+    </p>
   );
 }
