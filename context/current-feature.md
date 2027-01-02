@@ -1,18 +1,27 @@
-# Current Feature
+# Current Feature: Item Form Refactor
 
-<!-- Feature name and short description -->
+Split the New Item dialog and file upload into smaller pieces, and share the saving logic between creating, editing and deleting items. No visible changes.
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- Add a `useItemMutation` hook in `src/hooks/` for the steps that creating, editing and deleting repeat: pending state, calling the action, success and error toasts, and refreshing the page
+- Use it in `CreateItemDialog`, `ItemDrawerEditForm` and `DeleteItemDialog`
+- Move the form state, upload and submit logic out of `CreateItemDialog` into a `useCreateItemForm` hook, leaving mostly layout
+- Split `FileUpload`: drag-and-drop handling into a `useFileDrop` hook, the chosen file box into `SelectedFile`, and `FileInfo` into its own file, as the drawer uses it too
+- Aim for functions under 50 lines where it makes sense, without splitting markup just to reach the number
 
 ## Notes
 
-<!-- Any extra notes -->
+- From the code review on 2027-01-02, items 1–3. `useItemMutation` comes first because it makes the dialog smaller.
+- Must stay the same: toast messages, dialogs staying open and disabled while saving, a failed save keeping what was typed, and the form resetting when reopened.
+- Files still upload only on Create, changing the type still clears the chosen file, and files dropped outside the upload area are still ignored.
+- Not included: upload cancel and timeout (audit finding), and making Favorite and Pin work. Both become easier afterwards.
+- No changes to server actions, no schema change or migration. No new unit tests, as only hooks and components change.
+- Browser check: create, edit and delete items, including failed requests; upload a file and an image by clicking and by dropping; replace, remove and reject files; upload progress; mobile layout. Test uploads go to R2 under a temporary account and are removed with it.
 
 ## History
 

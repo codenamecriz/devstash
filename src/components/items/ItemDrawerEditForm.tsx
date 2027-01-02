@@ -1,8 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 
 import { updateItem } from "@/actions/items";
 import {
@@ -12,6 +10,7 @@ import {
 } from "@/lib/constants/item-types";
 import { parseTags } from "@/lib/tags";
 import type { ItemDetailJson } from "@/types/items";
+import { useItemMutation } from "@/hooks/useItemMutation";
 import { ReadOnlySections } from "@/components/items/ItemDrawerSections";
 import { ItemFormFields, type ItemFormValues } from "@/components/items/ItemFormFields";
 import { Button } from "@/components/ui/button";
@@ -41,9 +40,8 @@ function toFormValues({
 }
 
 export function ItemDrawerEditForm({ detail, onCancel, onSaved }: ItemDrawerEditFormProps) {
-  const router = useRouter();
   const [values, setValues] = useState(() => toFormValues(detail));
-  const [isSaving, setIsSaving] = useState(false);
+  const { isPending: isSaving, mutate } = useItemMutation();
 
   const hasContent = CONTENT_ITEM_TYPES.includes(detail.type.name);
   const hasLanguage = LANGUAGE_ITEM_TYPES.includes(detail.type.name);
@@ -53,37 +51,28 @@ export function ItemDrawerEditForm({ detail, onCancel, onSaved }: ItemDrawerEdit
     setValues((current) => ({ ...current, [name]: value }));
   }
 
-  async function handleSubmit(event: React.FormEvent) {
+  function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    setIsSaving(true);
-    try {
-      const result = await updateItem(detail.id, {
-        title: values.title,
-        description: values.description,
-        tags: parseTags(values.tags),
-        // Fields the type doesn't have are left out, so they stay unchanged
-        ...(hasContent && { content: values.content }),
-        ...(hasLanguage && { language: values.language }),
-        ...(hasUrl && { url: values.url }),
-      });
-      if (!result.success) {
-        toast.error(result.error);
-        return;
-      }
-
-      const { createdAt, updatedAt, ...item } = result.data;
-      toast.success("Item updated");
-      onSaved({
-        ...item,
-        createdAt: createdAt.toISOString(),
-        updatedAt: updatedAt.toISOString(),
-      });
-      router.refresh();
-    } catch {
-      toast.error("Could not save this item. Please try again.");
-    } finally {
-      setIsSaving(false);
-    }
+    return mutate({
+      action: () =>
+        updateItem(detail.id, {
+          title: values.title,
+          description: values.description,
+          tags: parseTags(values.tags),
+          // Fields the type doesn't have are left out, so they stay unchanged
+          ...(hasContent && { content: values.content }),
+          ...(hasLanguage && { language: values.language }),
+          ...(hasUrl && { url: values.url }),
+        }),
+      successMessage: "Item updated",
+      errorMessage: "Could not save this item. Please try again.",
+      onSuccess: ({ createdAt, updatedAt, ...item }) =>
+        onSaved({
+          ...item,
+          createdAt: createdAt.toISOString(),
+          updatedAt: updatedAt.toISOString(),
+        }),
+    });
   }
 
   return (

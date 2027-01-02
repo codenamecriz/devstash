@@ -1,11 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
-import { toast } from "sonner";
 
 import { deleteItem } from "@/actions/items";
+import { useItemMutation } from "@/hooks/useItemMutation";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,33 +25,24 @@ interface DeleteItemDialogProps {
 }
 
 export function DeleteItemDialog({ itemId, title, onDeleted }: DeleteItemDialogProps) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
+  const { isPending: isDeleting, mutate } = useItemMutation();
 
   function handleOpenChange(nextOpen: boolean) {
     // Keep the dialog up while the delete runs
     if (!isDeleting) setOpen(nextOpen);
   }
 
-  async function handleDelete() {
-    setIsDeleting(true);
-    try {
-      const result = await deleteItem(itemId);
-      if (!result.success) {
-        toast.error(result.error);
-        return;
-      }
-
-      toast.success("Item deleted");
-      setOpen(false);
-      onDeleted();
-      router.refresh();
-    } catch {
-      toast.error("Could not delete this item. Please try again.");
-    } finally {
-      setIsDeleting(false);
-    }
+  function handleDelete() {
+    return mutate({
+      action: () => deleteItem(itemId),
+      successMessage: "Item deleted",
+      errorMessage: "Could not delete this item. Please try again.",
+      onSuccess: () => {
+        setOpen(false);
+        onDeleted();
+      },
+    });
   }
 
   return (
