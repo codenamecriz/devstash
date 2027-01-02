@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { z } from "zod";
 
 import { registerSchema, type RegisterInput } from "@/lib/validations/auth";
+import { getFieldErrors } from "@/lib/validations/field-errors";
 import { Button } from "@/components/ui/button";
 import { FormError, FormField } from "@/components/shared/FormField";
 
@@ -17,13 +17,6 @@ interface RegisterResponse {
   error?: string;
   // Set on a 429, so the error shows as a toast instead of inline
   rateLimited?: boolean;
-}
-
-function getFieldErrors(error: z.ZodError<RegisterInput>): FieldErrors {
-  const { fieldErrors } = z.flattenError(error);
-  return Object.fromEntries(
-    Object.entries(fieldErrors).map(([field, messages]) => [field, messages?.[0]]),
-  );
 }
 
 async function registerUser(input: RegisterInput): Promise<RegisterResponse> {

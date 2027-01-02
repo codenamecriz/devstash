@@ -4,6 +4,7 @@ import { auth, signOut } from "@/auth";
 import { changeUserPassword, deleteUserAccount } from "@/lib/account";
 import { checkRateLimit, getRateLimitMessage, getRetryAfterSeconds } from "@/lib/rate-limit";
 import { changePasswordSchema, deleteAccountSchema } from "@/lib/validations/auth";
+import { getFieldErrors } from "@/lib/validations/field-errors";
 
 export type ChangePasswordField = "currentPassword" | "password" | "confirmPassword";
 
@@ -23,10 +24,6 @@ export interface DeleteAccountState {
 const SIGNED_OUT_ERROR = "Your session has ended. Sign in again to continue.";
 const GENERIC_ERROR = "Something went wrong. Please try again.";
 
-function isChangePasswordField(field: unknown): field is ChangePasswordField {
-  return field === "currentPassword" || field === "password" || field === "confirmPassword";
-}
-
 export async function changePassword(
   _prevState: ChangePasswordState,
   formData: FormData,
@@ -40,12 +37,7 @@ export async function changePassword(
     confirmPassword: formData.get("confirmPassword"),
   });
   if (!parsed.success) {
-    const fieldErrors: ChangePasswordState["fieldErrors"] = {};
-    for (const issue of parsed.error.issues) {
-      const field = issue.path[0];
-      if (isChangePasswordField(field) && !fieldErrors[field]) fieldErrors[field] = issue.message;
-    }
-    return { success: false, fieldErrors };
+    return { success: false, fieldErrors: getFieldErrors(parsed.error) };
   }
 
   // Per user, so a hijacked session can't be used to guess the current password

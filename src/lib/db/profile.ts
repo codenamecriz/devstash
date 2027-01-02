@@ -1,14 +1,7 @@
 import { connection } from "next/server";
 
+import { getSystemItemTypes, type ItemTypeSummary } from "@/lib/db/items";
 import { prisma } from "@/lib/prisma";
-import { SYSTEM_ITEM_TYPE_ORDER } from "@/lib/constants/item-types";
-
-export interface ProfileTypeCount {
-  id: string;
-  name: string;
-  icon: string;
-  itemCount: number;
-}
 
 export interface Profile {
   name: string | null;
@@ -20,7 +13,7 @@ export interface Profile {
   stats: {
     items: number;
     collections: number;
-    types: ProfileTypeCount[];
+    types: ItemTypeSummary[];
   };
 }
 
@@ -40,7 +33,7 @@ export async function getProfile(userId: string): Promise<Profile | null> {
     }),
     prisma.item.count({ where: { userId } }),
     prisma.collection.count({ where: { userId } }),
-    getTypeCounts(userId),
+    getSystemItemTypes(userId),
   ]);
 
   if (!user) return null;
@@ -52,26 +45,4 @@ export async function getProfile(userId: string): Promise<Profile | null> {
     hasPassword: password !== null,
     stats: { items, collections, types },
   };
-}
-
-// Every system type with the user's item count, in display order (zero counts included)
-async function getTypeCounts(userId: string): Promise<ProfileTypeCount[]> {
-  const types = await prisma.itemType.findMany({
-    where: { isSystem: true },
-    select: {
-      id: true,
-      name: true,
-      icon: true,
-      _count: { select: { items: { where: { userId } } } },
-    },
-  });
-
-  return types
-    .map(({ _count, ...type }) => ({ ...type, itemCount: _count.items }))
-    .sort((a, b) => typeOrder(a.name) - typeOrder(b.name));
-}
-
-function typeOrder(name: string): number {
-  const index = SYSTEM_ITEM_TYPE_ORDER.indexOf(name);
-  return index === -1 ? SYSTEM_ITEM_TYPE_ORDER.length : index;
 }

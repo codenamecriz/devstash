@@ -22,6 +22,7 @@ import {
   resendVerificationSchema,
   resetPasswordSchema,
 } from "@/lib/validations/auth";
+import { getFieldErrors } from "@/lib/validations/field-errors";
 import { requestVerificationEmail } from "@/lib/verification";
 
 // Shown by the forms as a toast rather than inline
@@ -186,15 +187,8 @@ export async function resetPassword(
     confirmPassword: formData.get("confirmPassword"),
   });
   if (!parsed.success) {
-    const fieldErrors: ResetPasswordState["fieldErrors"] = {};
-    for (const issue of parsed.error.issues) {
-      const field = issue.path[0];
-      if (field === "token") return INVALID_LINK_STATE;
-      if ((field === "password" || field === "confirmPassword") && !fieldErrors[field]) {
-        fieldErrors[field] = issue.message;
-      }
-    }
-    return { success: false, fieldErrors };
+    const { token: tokenError, ...fieldErrors } = getFieldErrors(parsed.error);
+    return tokenError ? INVALID_LINK_STATE : { success: false, fieldErrors };
   }
 
   const rateLimitError = await getRateLimitError("resetPassword");

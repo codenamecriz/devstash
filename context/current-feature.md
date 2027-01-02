@@ -1,18 +1,28 @@
-# Current Feature
+# Current Feature: Shared Auth and Query Utilities
 
-<!-- Feature name and short description -->
+Move duplicated form error, token, email and item count code into shared utilities. No visible changes.
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- Write unit tests for the current token behaviour in `verification.ts` and `password-reset.ts` **before** moving any code, and keep them passing afterwards
+- Add a `getFieldErrors` utility that returns the first error per field, used by `changePassword`, `resetPassword` and `RegisterForm`
+- Move the shared token steps into `src/lib/tokens.ts`: replacing a user's old token with a new one, and checking whether one was sent recently
+- Add one `buildActionEmail` template for the verification and password reset emails
+- Make `getProfile` use `getSystemItemTypes` and remove the duplicate count query, type and sorting from `src/lib/db/profile.ts`
+- Add unit tests for `getFieldErrors`, the token helpers and the email template
 
 ## Notes
 
-<!-- Any extra notes -->
+- From the code review on 2027-01-02, items 4–7. Items 1–3 (`CreateItemDialog`, `FileUpload`, `useItemMutation`) are a separate feature.
+- Token rules must not change: 24-hour verification and 1-hour reset links, 60-second cooldown, only hashes stored, single use, and neither kind of token works in place of the other.
+- Email subjects, wording and links stay the same.
+- An invalid reset token must still show the "invalid link" message, not a field error.
+- No schema change or migration.
+- Browser check: register, change password, forgot and reset password, and the profile page counts. Email delivery can't be fully tested, as Resend only sends to the account owner.
 
 ## History
 

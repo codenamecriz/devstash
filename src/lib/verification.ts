@@ -1,9 +1,9 @@
 import { getAppUrl, sendEmail } from "@/lib/email";
+import { buildActionEmail } from "@/lib/email-template";
 import { prisma } from "@/lib/prisma";
-import { generateToken, hashToken, isPasswordResetIdentifier } from "@/lib/tokens";
+import { hashToken, hasRecentToken, isPasswordResetIdentifier, replaceToken } from "@/lib/tokens";
 
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
-const RESEND_COOLDOWN_MS = 60 * 1000;
 
 export type VerifyEmailResult = "verified" | "expired" | "invalid";
 
@@ -12,45 +12,22 @@ export function isEmailVerificationEnabled() {
   return process.env.EMAIL_VERIFICATION_ENABLED?.trim().toLowerCase() !== "false";
 }
 
-async function createVerificationToken(email: string) {
-  const token = generateToken();
-
-  await prisma.$transaction([
-    prisma.verificationToken.deleteMany({ where: { identifier: email } }),
-    prisma.verificationToken.create({
-      data: {
-        identifier: email,
-        token: hashToken(token),
-        expires: new Date(Date.now() + TOKEN_TTL_MS),
-      },
-    }),
-  ]);
-
-  return token;
-}
-
 function buildVerificationEmail(link: string) {
-  return {
+  return buildActionEmail({
     subject: "Verify your DevStash email",
-    text: `Welcome to DevStash!\n\nVerify your email address by opening this link:\n${link}\n\nThe link expires in 24 hours. If you didn't create an account, you can ignore this email.`,
-    html: `
-      <div style="font-family: system-ui, sans-serif; max-width: 480px; margin: 0 auto; color: #111;">
-        <h1 style="font-size: 20px;">Welcome to DevStash</h1>
-        <p>Verify your email address to start using your account.</p>
-        <p>
-          <a href="${link}" style="display: inline-block; padding: 10px 16px; background: #111; color: #fff; border-radius: 6px; text-decoration: none;">
-            Verify email
-          </a>
-        </p>
-        <p style="font-size: 13px; color: #555;">Or paste this link into your browser:<br />${link}</p>
-        <p style="font-size: 13px; color: #555;">The link expires in 24 hours. If you didn't create an account, you can ignore this email.</p>
-      </div>
-    `,
-  };
+    heading: "Welcome to DevStash",
+    intro: "Verify your email address to start using your account.",
+    buttonLabel: "Verify email",
+    link,
+    textIntro: "Welcome to DevStash!",
+    textAction: "Verify your email address by opening this link:",
+    footer:
+      "The link expires in 24 hours. If you didn't create an account, you can ignore this email.",
+  });
 }
 
 export async function sendVerificationEmail(email: string) {
-  const token = await createVerificationToken(email);
+  const token = await replaceToken(email, TOKEN_TTL_MS);
   const link = `${getAppUrl()}/api/auth/verify-email?token=${token}`;
   await sendEmail({ to: email, ...buildVerificationEmail(link) });
 }
@@ -66,14 +43,7 @@ export async function requestVerificationEmail(email: string) {
   });
   if (!user?.password || user.emailVerified) return;
 
-  const recentToken = await prisma.verificationToken.findFirst({
-    where: {
-      identifier: email,
-      expires: { gt: new Date(Date.now() + TOKEN_TTL_MS - RESEND_COOLDOWN_MS) },
-    },
-    select: { token: true },
-  });
-  if (recentToken) return;
+  if (await hasRecentToken(email, TOKEN_TTL_MS)) return;
 
   await sendVerificationEmail(email);
 }
