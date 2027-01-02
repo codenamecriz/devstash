@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
 import type { ItemSummary } from "@/lib/db/items";
 import { getItemTypeSlug, ITEM_TYPE_BORDER_COLORS } from "@/lib/constants/item-types";
+import { CopyItemButton } from "@/components/items/CopyItemButton";
 import { ItemDrawerTrigger } from "@/components/items/ItemDrawerTrigger";
 import { ItemDate, ItemMarkers, ItemTags, ItemTypeIcon } from "@/components/items/ItemParts";
 
@@ -22,6 +23,7 @@ export function ItemCard({ item }: ItemCardProps) {
           <ItemDrawerTrigger item={item} />
         </h2>
         <ItemMarkers isPinned={item.isPinned} isFavorite={item.isFavorite} />
+        <CopyItemButton item={item} className="-mr-1.5" />
       </div>
 
       {item.description && (

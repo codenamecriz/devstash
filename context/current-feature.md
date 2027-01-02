@@ -1,14 +1,15 @@
-# Current Feature
+# Current Feature: Quick Copy on Item Cards
 
 <!-- Feature name and short description -->
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+Completed
 
 ## Goals
 
-<!-- Goals and requirements -->
+- Copy icon on item cards and dashboard item rows, not on files and images
+- Copies the content or URL without opening the drawer, with a toast
 
 ## Notes
 
