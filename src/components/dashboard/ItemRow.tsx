@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
 import type { ItemSummary } from "@/lib/db/items";
 import { getItemTypeSlug, ITEM_TYPE_BORDER_COLORS } from "@/lib/constants/item-types";
+import { CopyItemButton } from "@/components/items/CopyItemButton";
 import { ItemDrawerTrigger } from "@/components/items/ItemDrawerTrigger";
 import { ItemDate, ItemMarkers, ItemTags, ItemTypeIcon } from "@/components/items/ItemParts";
 
@@ -31,7 +32,10 @@ export function ItemRow({ item }: ItemRowProps) {
         <ItemTags tags={item.tags} className="mt-2" />
       </div>
 
-      <ItemDate date={item.createdAt} />
+      <div className="flex shrink-0 items-center gap-2">
+        <ItemDate date={item.createdAt} />
+        <CopyItemButton item={item} className="-my-1" />
+      </div>
     </div>
   );
 }
