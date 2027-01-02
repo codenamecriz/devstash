@@ -1,17 +1,18 @@
 import bcrypt from "bcryptjs";
 
 import { getAppUrl, sendEmail } from "@/lib/email";
+import { buildActionEmail } from "@/lib/email-template";
 import { prisma } from "@/lib/prisma";
 import {
-  generateToken,
   hashToken,
+  hasRecentToken,
   isPasswordResetIdentifier,
   PASSWORD_RESET_IDENTIFIER_PREFIX,
+  replaceToken,
 } from "@/lib/tokens";
 import { BCRYPT_SALT_ROUNDS } from "@/lib/validations/auth";
 
 const TOKEN_TTL_MS = 60 * 60 * 1000;
-const REQUEST_COOLDOWN_MS = 60 * 1000;
 
 export type ResetTokenStatus = "valid" | "expired" | "invalid";
 export type ResetPasswordResult = "reset" | "expired" | "invalid";
@@ -24,42 +25,19 @@ function getEmailFromIdentifier(identifier: string) {
   return identifier.slice(PASSWORD_RESET_IDENTIFIER_PREFIX.length);
 }
 
-async function createPasswordResetToken(email: string) {
-  const token = generateToken();
-  const identifier = getResetIdentifier(email);
-
-  await prisma.$transaction([
-    prisma.verificationToken.deleteMany({ where: { identifier } }),
-    prisma.verificationToken.create({
-      data: {
-        identifier,
-        token: hashToken(token),
-        expires: new Date(Date.now() + TOKEN_TTL_MS),
-      },
-    }),
-  ]);
-
-  return token;
-}
-
 function buildPasswordResetEmail(link: string) {
-  return {
+  const intro = "Someone asked to reset the password for your DevStash account.";
+  return buildActionEmail({
     subject: "Reset your DevStash password",
-    text: `Someone asked to reset the password for your DevStash account.\n\nChoose a new password by opening this link:\n${link}\n\nThe link expires in 1 hour. If you didn't ask for this, you can ignore this email and your password stays the same.`,
-    html: `
-      <div style="font-family: system-ui, sans-serif; max-width: 480px; margin: 0 auto; color: #111;">
-        <h1 style="font-size: 20px;">Reset your password</h1>
-        <p>Someone asked to reset the password for your DevStash account.</p>
-        <p>
-          <a href="${link}" style="display: inline-block; padding: 10px 16px; background: #111; color: #fff; border-radius: 6px; text-decoration: none;">
-            Choose a new password
-          </a>
-        </p>
-        <p style="font-size: 13px; color: #555;">Or paste this link into your browser:<br />${link}</p>
-        <p style="font-size: 13px; color: #555;">The link expires in 1 hour. If you didn't ask for this, you can ignore this email and your password stays the same.</p>
-      </div>
-    `,
-  };
+    heading: "Reset your password",
+    intro,
+    buttonLabel: "Choose a new password",
+    link,
+    textIntro: intro,
+    textAction: "Choose a new password by opening this link:",
+    footer:
+      "The link expires in 1 hour. If you didn't ask for this, you can ignore this email and your password stays the same.",
+  });
 }
 
 // Sends a reset link only to users with a password, at most once per cooldown.
@@ -71,16 +49,10 @@ export async function requestPasswordResetEmail(email: string) {
   });
   if (!user?.password) return;
 
-  const recentToken = await prisma.verificationToken.findFirst({
-    where: {
-      identifier: getResetIdentifier(email),
-      expires: { gt: new Date(Date.now() + TOKEN_TTL_MS - REQUEST_COOLDOWN_MS) },
-    },
-    select: { token: true },
-  });
-  if (recentToken) return;
+  const identifier = getResetIdentifier(email);
+  if (await hasRecentToken(identifier, TOKEN_TTL_MS)) return;
 
-  const token = await createPasswordResetToken(email);
+  const token = await replaceToken(identifier, TOKEN_TTL_MS);
   const link = `${getAppUrl()}/reset-password?token=${token}`;
   await sendEmail({ to: email, ...buildPasswordResetEmail(link) });
 }
