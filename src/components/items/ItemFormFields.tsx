@@ -5,9 +5,8 @@ import {
   LANGUAGE_ITEM_TYPES,
   URL_ITEM_TYPES,
 } from "@/lib/constants/item-types";
-import { FormField } from "@/components/auth/FormField";
-import { CodeEditor } from "@/components/items/CodeEditor";
-import { MarkdownEditor } from "@/components/items/MarkdownEditor";
+import { FormField } from "@/components/shared/FormField";
+import { CodeEditor, MarkdownEditor } from "@/components/items/LazyEditors";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 

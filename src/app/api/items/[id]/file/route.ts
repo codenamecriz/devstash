@@ -1,11 +1,8 @@
 import { auth } from "@/auth";
+import { errorResponse } from "@/lib/api-response";
 import { getItemFile } from "@/lib/db/items";
 import { readStoredFile } from "@/lib/r2";
 import { getContentDisposition, getUploadContentType } from "@/lib/uploads";
-
-function errorResponse(error: string, status: number) {
-  return Response.json({ success: false, error }, { status });
-}
 
 // Streams the item's file from R2. Images are shown inline unless ?download is set;
 // everything else always downloads.

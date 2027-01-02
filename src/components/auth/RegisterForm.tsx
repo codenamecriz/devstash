@@ -7,7 +7,7 @@ import { z } from "zod";
 
 import { registerSchema, type RegisterInput } from "@/lib/validations/auth";
 import { Button } from "@/components/ui/button";
-import { FormError, FormField } from "@/components/auth/FormField";
+import { FormError, FormField } from "@/components/shared/FormField";
 
 type FieldErrors = Partial<Record<keyof RegisterInput, string>>;
 

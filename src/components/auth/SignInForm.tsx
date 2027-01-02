@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 
 import { signInWithCredentials, signInWithGitHub, type SignInState } from "@/actions/auth";
 import { Button } from "@/components/ui/button";
-import { FormError, FormField } from "@/components/auth/FormField";
+import { FormError, FormField, FormSuccess } from "@/components/shared/FormField";
 import { GitHubIcon } from "@/components/auth/GitHubIcon";
 import { ResendVerificationForm } from "@/components/auth/ResendVerificationForm";
 import { useRateLimitToast } from "@/hooks/useRateLimitToast";
@@ -47,11 +47,7 @@ export function SignInForm() {
 
   return (
     <div className="grid gap-4">
-      {statusMessage && !error && (
-        <p role="status" className="rounded-md bg-emerald-500/10 px-3 py-2 text-sm text-emerald-400">
-          {statusMessage}
-        </p>
-      )}
+      <FormSuccess message={error ? undefined : statusMessage} />
       <FormError message={error} />
       {/* Keyed by email so a different address starts with a fresh resend state */}
       {state.unverified && <ResendVerificationForm key={state.email} email={state.email} />}

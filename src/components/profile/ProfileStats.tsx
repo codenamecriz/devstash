@@ -1,4 +1,4 @@
-import { Folder, Layers, type LucideIcon } from "lucide-react";
+import { Folder, Layers } from "lucide-react";
 
 import type { Profile } from "@/lib/db/profile";
 import {
@@ -9,6 +9,7 @@ import {
   ITEM_TYPE_TEXT_COLORS,
 } from "@/lib/constants/item-types";
 import { cn } from "@/lib/utils";
+import { StatCard, type StatCardProps } from "@/components/shared/StatCard";
 
 const TYPE_GRID_CLASSES = "grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
 
@@ -16,14 +17,8 @@ interface ProfileStatsProps {
   stats: Profile["stats"];
 }
 
-interface TotalStat {
-  label: string;
-  value: number;
-  icon: LucideIcon;
-}
-
 export function ProfileStats({ stats }: ProfileStatsProps) {
-  const totals: TotalStat[] = [
+  const totals: StatCardProps[] = [
     { label: "Items", value: stats.items, icon: Layers },
     { label: "Collections", value: stats.collections, icon: Folder },
   ];
@@ -33,16 +28,8 @@ export function ProfileStats({ stats }: ProfileStatsProps) {
       <h2 className="text-xl font-semibold">Usage</h2>
 
       <div className="grid grid-cols-2 gap-4">
-        {totals.map(({ label, value, icon: Icon }) => (
-          <div key={label} className="flex items-center gap-4 rounded-xl border bg-card p-5">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
-              <Icon className="size-4 text-muted-foreground" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-2xl font-semibold tabular-nums">{value}</p>
-              <p className="truncate text-sm text-muted-foreground">{label}</p>
-            </div>
-          </div>
+        {totals.map((stat) => (
+          <StatCard key={stat.label} {...stat} />
         ))}
       </div>
 

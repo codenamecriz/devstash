@@ -1,14 +1,9 @@
-import { Folder, FolderHeart, Layers, Star, type LucideIcon } from "lucide-react";
+import { Folder, FolderHeart, Layers, Star } from "lucide-react";
 
 import { getCollectionStats } from "@/lib/db/collections";
 import { getItemStats } from "@/lib/db/items";
 import { requireUserId } from "@/lib/session";
-
-interface Stat {
-  label: string;
-  value: number;
-  icon: LucideIcon;
-}
+import { StatCard, type StatCardProps } from "@/components/shared/StatCard";
 
 export async function StatsCards() {
   const userId = await requireUserId();
@@ -17,7 +12,7 @@ export async function StatsCards() {
     getCollectionStats(userId),
   ]);
 
-  const stats: Stat[] = [
+  const stats: StatCardProps[] = [
     { label: "Items", value: itemStats.total, icon: Layers },
     { label: "Collections", value: collectionStats.total, icon: Folder },
     { label: "Favorite items", value: itemStats.favorites, icon: Star },
@@ -26,16 +21,8 @@ export async function StatsCards() {
 
   return (
     <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-      {stats.map(({ label, value, icon: Icon }) => (
-        <div key={label} className="flex items-center gap-4 rounded-xl border bg-card p-5">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
-            <Icon className="size-4 text-muted-foreground" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-2xl font-semibold tabular-nums">{value}</p>
-            <p className="truncate text-sm text-muted-foreground">{label}</p>
-          </div>
-        </div>
+      {stats.map((stat) => (
+        <StatCard key={stat.label} {...stat} />
       ))}
     </div>
   );

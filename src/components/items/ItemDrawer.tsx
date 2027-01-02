@@ -11,13 +11,12 @@ import {
 import type { ItemSummary } from "@/lib/db/items";
 import type { ItemDetailJson } from "@/types/items";
 import { useItemDetail } from "@/hooks/useItemDetail";
-import { CodeEditor } from "@/components/items/CodeEditor";
 import { ImagePreview } from "@/components/items/ImagePreview";
 import { ItemDrawerActions } from "@/components/items/ItemDrawerActions";
 import { ItemDrawerEditForm } from "@/components/items/ItemDrawerEditForm";
 import { DrawerSection, ReadOnlySections } from "@/components/items/ItemDrawerSections";
 import { ItemTags, ItemTypeIcon } from "@/components/items/ItemParts";
-import { MarkdownEditor } from "@/components/items/MarkdownEditor";
+import { CodeEditor, MarkdownEditor } from "@/components/items/LazyEditors";
 import { Badge } from "@/components/ui/badge";
 import { SheetTitle } from "@/components/ui/sheet";
 

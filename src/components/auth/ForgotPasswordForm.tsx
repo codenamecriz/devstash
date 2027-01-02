@@ -4,7 +4,7 @@ import { useActionState } from "react";
 
 import { requestPasswordReset, type RequestPasswordResetState } from "@/actions/auth";
 import { Button } from "@/components/ui/button";
-import { FormError, FormField } from "@/components/auth/FormField";
+import { FormError, FormField, FormSuccess } from "@/components/shared/FormField";
 import { useRateLimitToast } from "@/hooks/useRateLimitToast";
 
 const INITIAL_STATE: RequestPasswordResetState = { success: false };
@@ -15,11 +15,7 @@ export function ForgotPasswordForm() {
 
   return (
     <form action={formAction} className="grid gap-4">
-      {state.success && state.data && (
-        <p role="status" className="rounded-md bg-emerald-500/10 px-3 py-2 text-sm text-emerald-400">
-          {state.data.message}
-        </p>
-      )}
+      <FormSuccess message={state.data?.message} />
       <FormError message={state.error} />
       <FormField
         name="email"
